@@ -1,0 +1,11 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: wolffdo
+Description: FIDO Device Onboard device agent on wolfSSL
+Version: @VERSION@
+@REQUIRES@
+Cflags: -I${includedir} @CFLAGS@
+Libs: -L${libdir} @LIBS@

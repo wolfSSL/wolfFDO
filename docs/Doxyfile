@@ -1,0 +1,52 @@
+# wolfFDO API reference: doxygen docs/Doxyfile from the top directory
+# (make doc), HTML in docs/html
+
+PROJECT_NAME           = wolfFDO
+PROJECT_BRIEF          = "FIDO Device Onboard (FDO) 2.0 device agent"
+OUTPUT_DIRECTORY       = docs
+OPTIMIZE_OUTPUT_FOR_C  = YES
+TYPEDEF_HIDES_STRUCT   = YES
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = include
+STRIP_FROM_INC_PATH    = include
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = NO
+SORT_MEMBER_DOCS       = NO
+SHOW_USED_FILES        = NO
+VERBATIM_HEADERS       = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "$file:$line: $text"
+INPUT                  = docs/README.md \
+                         docs/groups.dox \
+                         include/wolffdo/wolffdo.h \
+                         include/wolffdo/types.h \
+                         include/wolffdo/crypto.h \
+                         include/wolffdo/port
+FILE_PATTERNS          = *.h
+# the internal wire and crypto types of types.h and crypto.h; only the few
+# the stable API uses are documented
+EXCLUDE_SYMBOLS        = WOLFFDO_DELEGATE_CHAIN WOLFFDO_EAT_CLAIMS \
+                         WOLFFDO_HASH_CTX WOLFFDO_HELLO_PROBE WOLFFDO_KEX_DH \
+                         WOLFFDO_KEX_ECDH WOLFFDO_KEX_MLKEM WOLFFDO_OVHEADER \
+                         WOLFFDO_PUBKEY WOLFFDO_RVDIRECTIVE WOLFFDO_RVINFO \
+                         WOLFFDO_RVINSTR WOLFFDO_SIGINFO WOLFFDO_TO1D \
+                         WOLFFDO_VERIFY_KEY
+RECURSIVE              = NO
+USE_MDFILE_AS_MAINPAGE = docs/README.md
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+SEARCH_INCLUDES        = NO
+PREDEFINED             = WOLFFDO_API= \
+                         WOLFFDO_DOXYGEN
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HTML_OUTPUT            = html
+SEARCHENGINE           = YES
+HAVE_DOT               = NO
+CLASS_GRAPH            = NO
+COLLABORATION_GRAPH    = NO

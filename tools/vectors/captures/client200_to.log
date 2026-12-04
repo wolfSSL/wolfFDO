@@ -1,0 +1,119 @@
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/30 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 38\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: [h'86', ["com.example.test"], h'c6344876eb0e278580cc8bc11fae4769']
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 38\r\nAuthorization: Bearer DPDIpGxEgdLlBpE1eSUB_opclerCFoBZ0jcqijWpz1UNZLLbIZcDe2I4Ym83W1kP\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 31
+  body: [h'86', ["com.example.test"], h'1d3fa4964f461bcc035fbbf25590fe28']
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/32 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 115\r\nAuthorization: Bearer DPDIpGxEgdLlBpE1eSUB_opclerCFoBZ0jcqijWpz1UNZLLbIZcDe2I4Ym83W1kP\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 18([h'a10126', {}, h'a20a501d3fa4964f461bcc035fbbf25590fe281901005101c6344876eb0e278580cc8bc11fae4769', h'0e491e9892a3bbe0164f643c97a9dcdfd2f24c10e415cee591d1619837b5c7f165138f66d2be5c4a753f07bdbbd9933c611a1b905ffb8f1bbecbfeb167b15f7f'])
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 135\r\nAuthorization: Bearer DPDIpGxEgdLlBpE1eSUB_opclerCFoBZ0jcqijWpz1UNZLLbIZcDe2I4Ym83W1kP\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 33
+  body: [1, 0, [18([h'a10126', {}, h'838184f6693132372e302e302e3119270e03822f5820000000000000000000000000000000000000000000000000000000000000000041f6', h'8c48131a2b000731eed5130be596baba057cc10af40805e18b7cf2ead261ffd1075a0d2dd406e0b7e87d9dd159e3e8526dbbdc6acaae2b20b4a160dea771cdb6'])]]
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/80 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 62\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: [h'86', ["com.example.test"], h'c6344876eb0e278580cc8bc11fae4769', 65535, [-43, -16], h'42a7900b7aa3258a82cc9a901e3522a1']
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 123\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 81
+  body: [h'86', ["com.example.test"], h'c6344876eb0e278580cc8bc11fae4769', 65535, ["ECDH256"], [3, 1], h'72e8dff49a572c3b82f7f3e937cfe911', [-43, h'725dc5ab4ebd6b3fe90a7506a667e4b9271cfc71a16b9e0026104acba6b07048199c99c1bbf4fd1c1b50749ab1089479']]
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/82 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 286\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 18([h'a10126', {}, h'a30a5072e8dff49a572c3b82f7f3e937cfe9111901005101c6344876eb0e278580cc8bc11fae47693901008567454344483235360158560020803165bfd4e43a5b04c5032a7370c2c3afc2743a927cd8f6262c3d121a4fdfe10020e376f946d286b711699a1400fa063f853f6c94e77ada8064c868003cd2b7b5c200104a17b6603f806773986219be2402fafa509df2a4062419471e2ca1f2a2114b8aa482382a5830b5b8f85b06cc4a12b07f942c321a270b0d016ac9aa0907f3106609e2563fb73893498c4abb07122e87baf4a8e4a9e639', h'fdbfcd98ee087377227cad5ee8b6d903428a1096375c00ead18fe05566b2ed67a935e2584e92df0e0af3ee75042202c4e89dcf7e24d5772e887964bd00a69949'])
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 517\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 83
+  body: 18([h'a10126', {}, h'8858c48618c850c6344876eb0e278580cc8bc11fae47698281820d410083820c41018202515000000000000000000000ffff7f00000182034319270e66676f74657374830a01585b3059301306072a8648ce3d020106082a8648ce3d030107034200042a108dac439d64762436f611dc40efc50cdade0585151d823afc3cc0ce69492d0ed01452fcffe66579bab8d68ddb1d42ceab2235e5a50aa5e7b380d24f621417822f582012eeb25382dfea1630c32cb82f87f0290a5c6a8f60efa22e3e625f2f0fe4084b0182055820bc706dec28edf63e2b60f29c5039f8ed0c22b57a84cf097397db23df7e884431509df2a4062419471e2ca1f2a2114b8aa458560020f835ff529a0ea9117c734448ddba7d43bda8f3d4747769dc9bbf905d0ae4b71d0020567a957769a91a62536b6b15ee5ac3a57a0f3600f57a0939dc0dca2989fbe0cd00109931d713a75c8ee111e90907bcd8b3e319ffff830a01585b3059301306072a8648ce3d020106082a8648ce3d03010703420004cfed172a4aeb4af70a04037dd099c98d0e06946c4e3baaec3a84eb0e5fdf74c0559872ae9e49169d4360b79a004626b742a135a49feeb513f2aeaa1daebf9bd8f6', h'59241e7bbd7612f9e34db34b67763f99271055dce152069977c7ff846ac4b3e84cbe8f4a8f6a56a3b8f4b6e4146f1d9a48456b60752d916663ec024f238ccf09'])
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/84 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 2\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: [0]
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 250\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 85
+  body: [0, h'd28443a10126a058ab84822f58201468c33469a49d73721bdd4d5531553001fca29ca4d19808cb86aa92fb056925822f5820cda2f5a62f695312a73b63ea9c027c29083b75f3b4e0686eed2b59f65e32718541a0830a01585b3059301306072a8648ce3d020106082a8648ce3d03010703420004cfed172a4aeb4af70a04037dd099c98d0e06946c4e3baaec3a84eb0e5fdf74c0559872ae9e49169d4360b79a004626b742a135a49feeb513f2aeaa1daebf9bd85840dc616b17d5c1dae3c3c570561dc11f3b3728e71ad7d85e861c9e535522cf7b4b799e319927b668d0fabbc473c961cc6c30d0b4f15858966ac0e26f8be9c9de1f']
+[17:22:02] DEBUG: unencrypted request
+  msg: 86
+  body: [null, 1300, h'884dd7a6b0947a7a36275e975a4047c6']
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/86 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 61\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'df7da0f316b44d9a08dd2c1a'}, h'69a2f27eb6a92b263ddb5ca8d90d3bf5266536f9e50c77bdfc68021850a0003c7daa066206fa'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 288\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 87
+  body: 16([h'a10101', {5: h'38b8cb0803aacd82aa4fad4a'}, h'ee1913add24ffdd650cf89fa8862c4ddb731379aadb15ee79444c5ab133e2f0bafd9f29597fedd353c93756c99cd40eb703756c60934980b5a99e3d4c5e70afb512ec7aa5c9bc2d1947e9ebed1ba8271ffb8e31f805d04194101f438e1a83a93447347707e6ddc2ff140b540624b0e9bca5419ba33780a0d6aea39e3b54ed53ed040d364e4285b8cf04535a9cb78d34c324675f880d46420bbc0047eb39bd55c67a976142d1ca50abb09a7106d739de65004cf6f72952d527b2c53c8f93c6f3d8fbeb664aa93cdfc1ff942e6b7eed28298b4ee32ef5557584b89b2fe1d22a2993332d1b07d830065a88c69ade7da54849c56453cc4a662d4a3c49dd1839c1b4729a68556cb87db77'])
+[17:22:03] DEBUG: decrypted response
+  msg: 87
+  body: 18([h'a10126', {}, h'8301848281820d410083820c41018202515000000000000000000000ffff7f00000182034319270e501e5f605229c7ae6532240649f192367350884dd7a6b0947a7a36275e975a4047c6830a01585b3059301306072a8648ce3d020106082a8648ce3d03010703420004cfed172a4aeb4af70a04037dd099c98d0e06946c4e3baaec3a84eb0e5fdf74c0559872ae9e49169d4360b79a004626b742a135a49feeb513f2aeaa1daebf9bd8190514', h'761735bdd0390c67a1620fef2389697fca30eec01e29fceba730f1b5c5ec42a8159fb3b355b32f86f615331802eecbc034099c9ad00a0cb794a1fc71068f1df5'])
+[17:22:03] DEBUG: unencrypted request
+  msg: 88
+  body: [null, true, [["devmod:active", h'f5'], ["devmod:os", h'656c696e7578'], ["devmod:arch", h'65616d643634'], ["devmod:version", h'6f44656269616e20426f6f6b776f726d'], ["devmod:device", h'6d676f2d76616c69646174696f6e'], ["devmod:sep", h'613b'], ["devmod:bin", h'65616d643634'], ["devmod:nummodules", h'03']]]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/88 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 216\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'7b2fbe237ee3d0545f864524'}, h'0d68e2a50be454ff292d7ceb70ad39d4e73c625ce3e475d8e091f235fb65e462d78df716a6cc31bcd09a5a832c87188d89bf65bf176ddb6e3b868bf0af7af0dc252fa45db2dea25cab61402289019f9c6f1fdc7be70c0a57c1aadefd6e5e6c79fdb9e819283cebc061867ed8e6045c8539983c78162b4f8faece3d8a8bb28632aa275a73dadea164ed1ab34f7b97b7e21425c91de8d521425fb03bc0df7de18751ebc56b65bc445596701afc0c367df7ca29b1874132cf067f8e8ca67017acdaa2'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 42\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 89
+  body: 16([h'a10101', {5: h'3103f9dfa7834557e6094516'}, h'23bf2c999baf2c089c673690ac0c8a126d94981e'])
+[17:22:03] DEBUG: decrypted response
+  msg: 89
+  body: [false, false, []]
+[17:22:03] DEBUG: unencrypted request
+  msg: 88
+  body: [null, false, [["devmod:modules", h'8500036d6669646f5f616c6c69616e63656c66646f2e646f776e6c6f6164666465766d6f64']]]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/88 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 98\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'd7e14c7306ad8153c190ecf0'}, h'54b435d7490af50d9a1896e02f6e2cd04977a87fc72853da9e04178109c2fd404ed9435a3094de275b0f6bc16e2c4bb5558e500381c888a1b0d9404c376a7d2c9e9ba79610efb44c6262bb'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 42\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 89
+  body: 16([h'a10101', {5: h'842f130d8969300992e0c03e'}, h'04e8a6b0b89e22bf6976263665acf5edcf6ad6e9'])
+[17:22:03] DEBUG: decrypted response
+  msg: 89
+  body: [false, false, []]
+[17:22:03] DEBUG: unencrypted request
+  msg: 88
+  body: [null, false, []]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/88 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 42\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'52e248cf92c69b3292d35c47'}, h'bc1bfbc2532930a464c10942eddb243ecf9f121e'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 301\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 89
+  body: 16([h'a10101', {5: h'c9b47a0701181b0b768781eb'}, h'27a33cd8c7433bbb1d7f6980b847c2a22fb836e6578c97c6c3270c5747830de365a5d4562be3f61a06cc1fb0c6c767fdc9e9817578f3022bb054f1481b0338feb83976efbd146d10cf38338d93139db3f8fef31bdd2b32567a2a25f0bff143959b89c3e095796f3580d2a063d1ca5529c65f7184e736c43e11918c81f6e6c35c0500aecdebdd73ea577594b5fd9335b17d3c15fdc0f0957dca1a0b102a1df1107577b76ac9bb911f19f76d2f1aee96fd196b06fcf867a0e6216a31e6af6b1b40fdd1898bb6922d1776df4c5d07381ca5c5a7c83ed13a3367b0bae758c3b93600003a4b5d536aec06d6f099dba1722d55be867a2f6d741c28086116b52fc12469486a2069247278452cd7ba919de74d61e8e302d5e0'])
+[17:22:03] DEBUG: decrypted response
+  msg: 89
+  body: [false, false, [["fdo.download:active", h'f5'], ["fdo.download:name", h'6a70726f62652e63626f72'], ["fdo.download:length", h'1828'], ["fdo.download:sha-384", h'5830f5e51ffc4032fb6e7b219885be5610c8e2c05dad703e346b0985ca40aa03854fd0dd5382d2b7beb2e63f937e7b3fba1a']]]
+[17:22:03] DEBUG: unencrypted request
+  msg: 88
+  body: [null, false, [["fdo.download:active", h'f5']]]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/88 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 66\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'03a60a5d44de15adbf1a6817'}, h'59e4fb776df8faa89f7a5dc1807dc4658b2dfaf22b29ba3dac48c539bb084e801935ec028dc2440bc7d4da'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 106\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 89
+  body: 16([h'a10101', {5: h'a3b92089ccb4a93be43c1d88'}, h'37c77a25c70e5c4c90de6afa9098ae8eca5915bcc6b167d0b90a4998a3f8050866d46cce12b6fc3903f7ec3ff4fdf2174c1d3f93a4ede21ff8c2ae3ff29de6b5e6f40cdfe025bfc109349db3490b441239d62a'])
+[17:22:03] DEBUG: decrypted response
+  msg: 89
+  body: [false, false, [["fdo.download:data", h'582886408050000102030405060708090a0b0c0d0e0f00812f50a0a1a2a3a4a5a6a7a8a9aaabacadaeaf']]]
+[17:22:03] DEBUG: progress
+  fdo.download:
+    written: 40
+    length: 40
+[17:22:03] DEBUG: unencrypted request
+  msg: 88
+  body: [null, false, [["fdo.download:done", h'1828']]]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/88 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 65\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'04c0601ea6c563ea40e7752d'}, h'e54f8335548125ce6f6bb312a2e2256b0681ec5771e7e4a04439348aa18f8b6608bd4af23e42a7dfed26'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 42\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 89
+  body: 16([h'a10101', {5: h'8196925d253b75e90219145a'}, h'94dc1a5fa5eae1fa70135ad539b3cdc2571ed33b'])
+[17:22:03] DEBUG: decrypted response
+  msg: 89
+  body: [false, true, []]
+[17:22:03] DEBUG: unencrypted request
+  msg: 90
+  body: [h'72e8dff49a572c3b82f7f3e937cfe911', [5, h'08d5d2bfec455bdbe3fb954cadfee011f291372391db39d0997011e4841e8c8c']]
+[17:22:03] DEBUG: request
+  dump: POST /fdo/200/msg/90 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 93\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: 16([h'a10101', {5: h'ea09c817da2b4c7fe9d2ebfa'}, h'b35bd47fd9d22aa3ad8376b69d75784c682815765f5a85a80ed76e2573ec6731e8dfd68e1e2d0991bed305fe72d769b56e49c1daa58d0bf64968cdecb783cdb55a8d3d08517e'])
+[17:22:03] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 57\r\nAuthorization: Bearer ge0NKQFRQ9M9oWYow6x3KzRiPmTw4g_GSzBRpF8NkYgJapjIY8N4kkFfFP6DuJtF\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:03 GMT\r\nMessage-Type: 91
+  body: 16([h'a10101', {5: h'cb827d9f0f114571a091381f'}, h'035f07a982c27c432e1b34104768c38232e79904d73ba1ffc2ed96958781472d4569'])
+[17:22:03] DEBUG: decrypted response
+  msg: 91
+  body: [h'884dd7a6b0947a7a36275e975a4047c6']
+Success

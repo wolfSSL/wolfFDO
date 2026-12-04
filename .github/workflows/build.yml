@@ -1,0 +1,297 @@
+name: build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: ""
+          - name: clang
+            os: ubuntu-latest
+            cc: clang
+            extra_cflags: ""
+          - name: macOS
+            os: macos-latest
+            cc: cc
+            extra_cflags: ""
+          - name: gcc, classical only
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_PQC
+          - name: gcc, FDO 2.0 only
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_PROTO_11
+          - name: gcc, no delegation
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_DELEGATE
+          - name: gcc, no modules
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_DOWNLOAD -DWOLFFDO_NO_UPLOAD -DWOLFFDO_NO_WGET -DWOLFFDO_NO_COMMAND
+          - name: gcc, no error report or strings
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_ERROR_REPORT -DWOLFFDO_NO_ERROR_STRINGS
+          - name: gcc, no SHA-384
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_SHA384 -DWOLFFDO_NO_DOWNLOAD
+          - name: gcc, ES384 profile
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_ES384
+          - name: gcc, debug log
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_DEBUG
+          - name: gcc, sanitizers
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
+            # wolfCrypt's ML-DSA Montgomery arithmetic wraps on purpose and
+            # its AES-GCM reads 64-bit words unaligned on x86
+            tp_extra_cflags: -fsanitize=address,undefined -fno-sanitize=signed-integer-overflow,alignment -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: build and test from the submodules
+        run: make CC=${{ matrix.cc }} WERROR=1 EXTRA_CFLAGS="${{ matrix.extra_cflags }}" TP_EXTRA_CFLAGS="${{ matrix.tp_extra_cflags || matrix.extra_cflags }}" check examples tpm
+      - name: vectors still match the go-fdo captures
+        if: matrix.name == 'gcc'
+        run: make -C tools/vectors check
+
+  coverage:
+    runs-on: ubuntu-latest
+    name: coverage
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: lcov
+        run: sudo apt-get update && sudo apt-get install -y lcov
+      - name: unit tests under gcov
+        run: make coverage 2>&1 | tee coverage.txt
+      - name: summary
+        run: |
+          echo '## Line coverage of src/' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^\s+(lines|functions|branches)\.' coverage.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coverage
+          path: |
+            build/coverage/lcov.info
+            build/coverage/html
+
+  installed-wolfssl:
+    runs-on: ubuntu-latest
+    name: installed wolfSSL
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: wolfSSL
+        run: |
+          cd lib/wolfssl
+          ./autogen.sh
+          ./configure --prefix="$HOME/wolfssl-install" \
+            --enable-keygen --enable-certgen --enable-certreq --enable-certext \
+            --enable-cryptocb --enable-sha3 --enable-mlkem --enable-mldsa \
+            --enable-experimental --enable-aesccm --enable-ip-alt-name \
+            CFLAGS=-DWOLFSSL_PUBLIC_MP
+          make -j"$(nproc)"
+          make install
+          git clean -fdx -q
+      - name: build and test against the install
+        run: make WOLFSSL_PREFIX="$HOME/wolfssl-install" WERROR=1 check examples
+      - name: install and use through pkg-config
+        run: |
+          make WOLFSSL_PREFIX="$HOME/wolfssl-install" PREFIX="$HOME/wolffdo-install" install
+          PKG_CONFIG_PATH="$HOME/wolffdo-install/lib/pkgconfig:$HOME/wolfssl-install/lib/pkgconfig" \
+            cc -o /tmp/pc-check tools/pkgconfig_check.c $(PKG_CONFIG_PATH="$HOME/wolffdo-install/lib/pkgconfig:$HOME/wolfssl-install/lib/pkgconfig" pkg-config --cflags --libs wolffdo)
+          LD_LIBRARY_PATH="$HOME/wolfssl-install/lib" /tmp/pc-check
+
+  cmake:
+    runs-on: ubuntu-latest
+    name: cmake
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: configure, build, test
+        run: |
+          cmake -B build-cmake -DWOLFFDO_BUILD_EXAMPLES=ON
+          cmake --build build-cmake -j"$(nproc)"
+          ctest --test-dir build-cmake --output-on-failure
+
+  # the API reference: every public function and type documented, no
+  # Doxygen warning
+  docs:
+    runs-on: ubuntu-latest
+    name: API reference
+    steps:
+      - uses: actions/checkout@v5
+      - name: install doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+      - name: doc-check
+        run: make doc-check
+
+  # the TPM backend against a TPM 2.0 simulator: ES256 and ES384 (the
+  # simulator has no post-quantum algorithms)
+  software-tpm:
+    runs-on: ubuntu-latest
+    name: software TPM
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: swtpm
+        run: sudo apt-get update && sudo apt-get install -y swtpm swtpm-tools
+      - name: TPM backend against the mock Owner
+        run: |
+          mkdir -p /tmp/swtpm
+          swtpm socket --tpm2 --tpmstate dir=/tmp/swtpm \
+            --server type=tcp,port=2321 --ctrl type=tcp,port=2322 \
+            --flags not-need-init,startup-clear --log level=1 &
+          for _ in $(seq 1 100); do ss -tln | grep -q ':2321 ' && break; sleep 0.1; done
+          make WERROR=1 TPM=swtpm CONFIG=swtpm check-tpm
+
+  # the NUCLEO-H563ZI image against pinned wolfIP and wolfBoot trees
+  stm32h563:
+    runs-on: ubuntu-latest
+    name: NUCLEO-H563ZI
+    env:
+      WOLFIP_COMMIT: 88eff4dc3c28e39a7f889fe70f598b0b859a313a
+      WOLFBOOT_COMMIT: 80a186f5c5e7100e5fa429b67e32f83a20da96a3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - name: wolfIP
+        run: |
+          git clone -q https://github.com/wolfSSL/wolfIP "$HOME/wolfip"
+          git -C "$HOME/wolfip" checkout -q "$WOLFIP_COMMIT"
+      - name: wolfBoot (stm32h5, TrustZone, with the non-secure data window)
+        run: |
+          mkdir -p "$HOME/wolfboot" && cd "$HOME/wolfboot"
+          git init -q && git remote add origin https://github.com/wolfSSL/wolfBoot
+          git fetch -q --depth 1 origin "$WOLFBOOT_COMMIT" && git checkout -q FETCH_HEAD
+          git submodule update --init --depth 1 lib/wolfssl
+          git apply "$GITHUB_WORKSPACE/examples/stm32h563/wolfboot_ns_data.patch"
+          cp config/examples/stm32h5.config .config
+          echo 'CFLAGS_EXTRA+=-DWOLFBOOT_NS_DATA_ADDRESS=0x081A2000 -DWOLFBOOT_NS_DATA_SIZE=0x6000' >> .config
+          make -j"$(nproc)" keytools
+          make -j"$(nproc)"
+      - name: agent image
+        run: |
+          make -C examples/stm32h563 -j"$(nproc)" WOLFIP="$HOME/wolfip" WOLFBOOT="$HOME/wolfboot" 2>&1 | tee h563.txt
+          echo '## NUCLEO-H563ZI image' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          arm-none-eabi-size examples/stm32h563/build/wolffdo_h563.elf >> "$GITHUB_STEP_SUMMARY"
+          python3 -I tools/size/mapsum.py examples/stm32h563/build/wolffdo_h563.map >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: agent image with TLS to the servers
+        run: |
+          make -C examples/stm32h563 -j"$(nproc)" TLS=1 WOLFIP="$HOME/wolfip" WOLFBOOT="$HOME/wolfboot" \
+            EXTRA_CFLAGS='-DWOLFFDO_TLS_PIN=\"0000000000000000000000000000000000000000000000000000000000000000\"'
+          echo '## NUCLEO-H563ZI image, TLS=1' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          arm-none-eabi-size examples/stm32h563/build_tls/wolffdo_h563.elf >> "$GITHUB_STEP_SUMMARY"
+          python3 -I tools/size/mapsum.py examples/stm32h563/build_tls/wolffdo_h563.map >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: stm32h563
+          path: |
+            examples/stm32h563/build/*.bin
+            examples/stm32h563/build/*.elf
+            examples/stm32h563/build/*.map
+
+  # the wolfIP transport against the mock Owner over two in-process stacks
+  wolfip:
+    runs-on: ubuntu-latest
+    name: wolfIP transport
+    env:
+      WOLFIP_COMMIT: 88eff4dc3c28e39a7f889fe70f598b0b859a313a
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: wolfIP
+        run: |
+          git clone -q https://github.com/wolfSSL/wolfIP "$HOME/wolfip"
+          git -C "$HOME/wolfip" checkout -q "$WOLFIP_COMMIT"
+      - name: check-wolfip
+        run: make WERROR=1 WOLFIP="$HOME/wolfip" check-wolfip
+      - name: check-wolfip under the sanitizers
+        run: |
+          make CONFIG=san WERROR=1 WOLFIP="$HOME/wolfip" \
+            EXTRA_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1" \
+            TP_EXTRA_CFLAGS="-fsanitize=address,undefined -fno-sanitize=signed-integer-overflow,alignment -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1" \
+            check-wolfip
+
+  # the examples against the go-fdo reference server (tools/interop)
+  interop:
+    runs-on: ubuntu-latest
+    name: go-fdo interop
+    env:
+      GOFDO_COMMIT: ca3a0a2ca3beead5a11d34363221e7c980b36243
+      WOLFBOOT_COMMIT: 80a186f5c5e7100e5fa429b67e32f83a20da96a3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+      - name: go-fdo server
+        run: |
+          git clone -q https://github.com/fido-device-onboard/go-fdo "$HOME/go-fdo"
+          cd "$HOME/go-fdo"
+          # a pull request commit no branch points at: fetch it by id
+          git fetch -q --depth 1 origin "$GOFDO_COMMIT"
+          git checkout -q "$GOFDO_COMMIT"
+          git apply "$GITHUB_WORKSPACE/tools/interop/go-fdo-pr285.patch"
+          cd examples && go build -o "$HOME/fdo" ./cmd
+      - name: examples
+        run: make WERROR=1 examples
+      - name: onboard
+        run: tools/interop/run.sh "$HOME/fdo" 9998 /tmp/interop
+      # firmware update through FDO on the wolfBoot simulator
+      - name: wolfBoot simulator
+        run: |
+          git clone -q https://github.com/wolfSSL/wolfBoot "$HOME/wbsim"
+          cd "$HOME/wbsim"
+          git fetch -q --depth 1 origin "$WOLFBOOT_COMMIT" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 lib/wolfssl
+          cp config/examples/sim.config .config
+          make -j"$(nproc)"
+      - name: onboard_wolfboot
+        run: |
+          make WERROR=1 wolfboot WOLFBOOT_DIR="$HOME/wbsim"
+          tools/interop/wolfboot_sim.sh "$HOME/fdo" "$HOME/wbsim" 9997 /tmp/interop/wbsim
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: interop-logs
+          path: |
+            /tmp/interop/*.log
+            /tmp/interop/wbsim/*.log

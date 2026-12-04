@@ -1,0 +1,27 @@
+/*!
+    \defgroup wolfFDO_Agent Device agent
+    \brief The WOLFFDO_CTX and the DI, TO1, TO2 and onboarding flows.
+
+    \defgroup wolfFDO_Config Configuration and callbacks
+    \brief WOLFFDO_CONFIG and the callback types a port supplies.
+
+    \defgroup wolfFDO_Errors Errors and logging
+    \brief Return codes, error strings and the debug log callback.
+
+    \defgroup wolfFDO_Params Protocol parameter values
+    \brief Signature, key exchange, cipher and disposition codes.
+
+    \defgroup wolfFDO_Credential Device credential
+    \brief The DeviceCredential, its serialized form and the two-slot store.
+
+    \defgroup wolfFDO_Modules ServiceInfo modules
+    \brief fdo.download, fdo.upload, fdo.wget, fdo.command and custom modules.
+
+    \defgroup wolfFDO_LowLevel Protocol building blocks
+    \brief The HTTP client, RendezvousInfo interpretation and the DI, TO1 and
+    TO2 runs that the device agent is built from, for a custom agent.
+
+    \defgroup wolfFDO_Port Port backends
+    \brief Transports, credential stores, key backends, the wolfBoot sink and
+    the fdo.command runners shipped with wolfFDO.
+*/

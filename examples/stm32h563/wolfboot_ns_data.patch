@@ -1,0 +1,31 @@
+From 8f7100481b57fcce89817088be305814041a04a4 Mon Sep 17 00:00:00 2001
+From: David Garske <david@wolfssl.com>
+Date: Fri, 30 Oct 2026 12:55:51 -0700
+Subject: [PATCH] stm32h5: optional SAU window for non-secure application data
+ above the partitions
+
+---
+ hal/stm32_tz.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/hal/stm32_tz.c b/hal/stm32_tz.c
+index fb3566e381..119f777c77 100644
+--- a/hal/stm32_tz.c
++++ b/hal/stm32_tz.c
+@@ -369,6 +369,13 @@ void hal_tz_sau_init(void)
+     /* Set as non-secure: OTP + RO area */
+     sau_init_region(4, 0x08FFF000, 0x08FFFFFF, 0);
+ 
++#if defined(WOLFBOOT_NS_DATA_ADDRESS) && defined(WOLFBOOT_NS_DATA_SIZE)
++    /* Non-secure application data (device credentials and the like) outside
++     * the partitions; the same sectors must be non-secure in SECWM */
++    sau_init_region(5, WOLFBOOT_NS_DATA_ADDRESS,
++            WOLFBOOT_NS_DATA_ADDRESS + WOLFBOOT_NS_DATA_SIZE - 1, 0);
++#endif
++
+     /* Enable SAU */
+     SAU_CTRL = SAU_INIT_CTRL_ENABLE;
+ 
+-- 
+2.43.0
+

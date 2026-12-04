@@ -1,0 +1,45 @@
+# Footprint budget per profile: profile key bytes. make -C tools/size
+# check-budget fails when a figure grows past its budget (TOL bytes of
+# slack). Regenerate a profile's lines with make -C tools/size budget.
+es256 ctx 4680
+es256 image_bss 10068
+es256 image_text 85001
+es256 stack_max 1144
+es256 wolfcose_flash 7795
+es256 wolfcrypt_flash 50309
+es256 wolffdo_flash 25253
+es256-delegate ctx 6216
+es256-delegate image_bss 11604
+es256-delegate image_text 98149
+es256-delegate stack_max 2240
+es256-delegate wolfcose_flash 7795
+es256-delegate wolfcrypt_flash 62090
+es256-delegate wolffdo_flash 26577
+es256-proto11 ctx 4840
+es256-proto11 image_bss 10228
+es256-proto11 image_text 87433
+es256-proto11 stack_max 1144
+es256-proto11 wolfcose_flash 7795
+es256-proto11 wolfcrypt_flash 50309
+es256-proto11 wolffdo_flash 27681
+es384 ctx 4936
+es384 image_bss 10324
+es384 image_text 94029
+es384 stack_max 1864
+es384 wolfcose_flash 7867
+es384 wolfcrypt_flash 59260
+es384 wolffdo_flash 25845
+es256-csr ctx 4680
+es256-csr image_bss 11540
+es256-csr image_text 91117
+es256-csr stack_max 4672
+es256-csr wolfcose_flash 7795
+es256-csr wolfcrypt_flash 55171
+es256-csr wolffdo_flash 25273
+es256-nosha384 ctx 4472
+es256-nosha384 image_bss 9388
+es256-nosha384 image_text 73137
+es256-nosha384 stack_max 1144
+es256-nosha384 wolfcose_flash 7763
+es256-nosha384 wolfcrypt_flash 39891
+es256-nosha384 wolffdo_flash 23798

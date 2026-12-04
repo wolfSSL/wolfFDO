@@ -1,0 +1,292 @@
+diff --git a/examples/cmd/server.go b/examples/cmd/server.go
+index 3d00e92..0b4f003 100644
+--- a/examples/cmd/server.go
++++ b/examples/cmd/server.go
+@@ -70,6 +70,8 @@ var (
+ 	ownerCert            bool
+ 	importVoucher        string
+ 	cmdDate              bool
++	cmdRun               string
++	cmdMayFail           bool
+ 	downloads            stringList
+ 	uploadDir            string
+ 	uploadReqs           stringList
+@@ -111,6 +113,8 @@ func init() {
+ 	serverFlags.StringVar(&printOwnerPubKey, "print-owner-public", "", "Print owner public key of `type` and exit")
+ 	serverFlags.StringVar(&importVoucher, "import-voucher", "", "Import a PEM encoded voucher file at `path`")
+ 	serverFlags.BoolVar(&cmdDate, "command-date", false, "Use fdo.command FSIM to have device run \"date +%s\"")
++	serverFlags.StringVar(&cmdRun, "command", "", "Use fdo.command FSIM to have device run this space-separated command line")
++	serverFlags.BoolVar(&cmdMayFail, "command-may-fail", false, "Let the device continue TO2 when the -command exits non-zero")
+ 	serverFlags.Var(&downloads, "download", "Use fdo.download FSIM for each `file` (flag may be used multiple times)")
+ 	serverFlags.StringVar(&uploadDir, "upload-dir", "uploads", "The directory `path` to put file uploads")
+ 	serverFlags.Var(&uploadReqs, "upload", "Use fdo.upload FSIM for each `file` (flag may be used multiple times)")
+@@ -419,7 +423,23 @@ func doImportVoucher(ctx context.Context, state *sqlite.DB) error {
+ 	}
+ 
+ 	// Store voucher
+-	return state.AddVoucher(ctx, &ov)
++	if err := state.AddVoucher(ctx, &ov); err != nil {
++		return err
++	}
++
++	// Register the RV blob as the all-in-one server does after DI
++	if to0Addr == "" && !rvBypass {
++		rvInfo, err := extAddrToRvInfo()
++		if err != nil {
++			return err
++		}
++		aio := fdo.AllInOne{
++			DIAndOwner:         state,
++			RendezvousAndOwner: withOwnerAddrs{state, rvInfo},
++		}
++		return aio.RegisterOwnerAddr(ctx, ov)
++	}
++	return nil
+ }
+ 
+ func to0AddrToRvInfo() ([][]protocol.RvInstruction, error) {
+@@ -536,7 +556,7 @@ func registerRvBlob(ctx context.Context, state *sqlite.DB) error {
+ 		Vouchers:     state,
+ 		OwnerKeys:    state,
+ 		DelegateKeys: state,
+-	}).RegisterBlobWithDelegate(ctx, tlsTransport(to0Addr, nil), guid, to2Addrs, rvDelegate)
++	}).RegisterBlobWithDelegate(protocol.ContextWithVersion(ctx, protocol.Version200), tlsTransport(to0Addr, nil), guid, to2Addrs, rvDelegate)
+ 	if err != nil {
+ 		return fmt.Errorf("error performing to0: %w", err)
+ 	}
+@@ -577,6 +597,7 @@ func resell(ctx context.Context, state *sqlite.DB) error {
+ 	// Perform resale protocol
+ 	extended, err := (&fdo.TO2Server{
+ 		Vouchers:        state,
++		VouchersForExtension: state,
+ 		OwnerKeys:       state,
+ 		DelegateKeys:    state,
+ 		OnboardDelegate: onboardDelegate,
+@@ -850,5 +871,17 @@ func ownerModules(modules []string) iter.Seq2[string, serviceinfo.OwnerModule] {
+ 				return
+ 			}
+ 		}
++		if cmdRun != "" && slices.Contains(modules, "fdo.command") {
++			fields := strings.Fields(cmdRun)
++			if !yield("fdo.command", &fsim.RunCommand{
++				Command: fields[0],
++				Args:    fields[1:],
++				MayFail: cmdMayFail,
++				Stdout:  os.Stdout,
++				Stderr:  os.Stderr,
++			}) {
++				return
++			}
++		}
+ 	}
+ }
+diff --git a/kex/mlkem.go b/kex/mlkem.go
+new file mode 100644
+index 0000000..b72c5bb
+--- /dev/null
++++ b/kex/mlkem.go
+@@ -0,0 +1,166 @@
++// SPDX-FileCopyrightText: (C) 2026 wolfSSL Inc.
++// SPDX-License-Identifier: Apache 2.0
++
++package kex
++
++import (
++	"crypto/ecdh"
++	"crypto/mlkem"
++	"crypto/rsa"
++	"encoding"
++	"fmt"
++	"io"
++
++	"github.com/fido-device-onboard/go-fdo/cbor"
++	"github.com/fido-device-onboard/go-fdo/internal/nistkdf"
++)
++
++// Post-quantum key exchange suites for FDO 2.0, proposed as a vendor
++// extension ahead of the specification.
++//
++//   - MLKEM768: the Device sends its ML-KEM-768 encapsulation key as
++//     xAKeyExchange; the Owner answers with the ciphertext as xBKeyExchange;
++//     ShSe is the 32-byte shared secret.
++//   - ECDH256MLKEM768: xA and xB each carry the ECDH256 parameter (blen||x||
++//     blen||y||blen||rand, 86 bytes for P-256) followed by the ML-KEM values;
++//     ShSe is Shx || OwnerRandom || DeviceRandom || shared secret.
++//
++// Only the Owner side is implemented here; the Device side lives in the
++// wolfFDO agent.
++const (
++	MLKEM768Suite        Suite = "MLKEM768"
++	ECDH256MLKEM768Suite Suite = "ECDH256MLKEM768"
++
++	ecdh256ParamLen = 2 + 32 + 2 + 32 + 2 + 16
++)
++
++func init() {
++	RegisterKeyExchangeSuite(string(MLKEM768Suite), func(xA []byte, cipher CipherSuiteID) Session {
++		return &MLKEMSession{xA: xA, SessionCrypter: SessionCrypter{ID: cipher, Cipher: cipher.Suite(), SEK: []byte{}, SVK: []byte{}}}
++	})
++	RegisterKeyExchangeSuite(string(ECDH256MLKEM768Suite), func(xA []byte, cipher CipherSuiteID) Session {
++		return &MLKEMSession{hybrid: true, xA: xA, SessionCrypter: SessionCrypter{ID: cipher, Cipher: cipher.Suite(), SEK: []byte{}, SVK: []byte{}}}
++	})
++}
++
++// MLKEMSession is the Owner side of the ML-KEM-768 (optionally hybrid)
++// key exchange.
++type MLKEMSession struct {
++	hybrid bool
++	xA     []byte
++
++	SessionCrypter
++}
++
++func (s MLKEMSession) String() string {
++	return fmt.Sprintf("MLKEM[hybrid %v xA %x %s]", s.hybrid, s.xA, s.SessionCrypter.String())
++}
++
++// Parameter encapsulates against the Device's xA and derives the session
++// keys; it returns xB.
++func (s *MLKEMSession) Parameter(rand io.Reader, _ *rsa.PublicKey) ([]byte, error) {
++	if s.xA == nil {
++		return nil, fmt.Errorf("%s: device side is not implemented in go-fdo", s.suiteName())
++	}
++	ekBytes := s.xA
++	var shSe, xB []byte
++	if s.hybrid {
++		if len(s.xA) < ecdh256ParamLen {
++			return nil, fmt.Errorf("%s: xA too short for the ECDH parameter", s.suiteName())
++		}
++		var pA ecdhParam
++		if err := pA.UnmarshalBinary(s.xA[:ecdh256ParamLen]); err != nil {
++			return nil, fmt.Errorf("%s: bad ECDH parameter: %w", s.suiteName(), err)
++		}
++		ekBytes = s.xA[ecdh256ParamLen:]
++		curve := ecdh.P256()
++		key, err := curve.GenerateKey(rand)
++		if err != nil {
++			return nil, err
++		}
++		r := make([]byte, 16)
++		if _, err := rand.Read(r); err != nil {
++			return nil, err
++		}
++		pB := ecdhParam{Pub: key.PublicKey().Bytes(), Rand: r}
++		xBecdh, err := pB.MarshalBinary()
++		if err != nil {
++			return nil, err
++		}
++		peer, err := curve.NewPublicKey(pA.Pub)
++		if err != nil {
++			return nil, fmt.Errorf("%s: bad ECDH public key: %w", s.suiteName(), err)
++		}
++		shx, err := key.ECDH(peer)
++		if err != nil {
++			return nil, err
++		}
++		shSe = append(append(shx, r...), pA.Rand...)
++		xB = xBecdh
++	}
++	ek, err := mlkem.NewEncapsulationKey768(ekBytes)
++	if err != nil {
++		return nil, fmt.Errorf("%s: bad encapsulation key: %w", s.suiteName(), err)
++	}
++	ss, ct := ek.Encapsulate()
++	shSe = append(shSe, ss...)
++	xB = append(xB, ct...)
++	defer clear(shSe)
++
++	sekSize, svkSize := s.Cipher.EncryptAlg.KeySize(), uint16(0)
++	if s.Cipher.MacAlg != 0 {
++		svkSize = s.Cipher.MacAlg.KeySize()
++	}
++	symKey := nistkdf.KDF(s.Cipher.PRFHash, shSe, []byte{}, (sekSize+svkSize)*8)
++	s.SEK, s.SVK = symKey[:sekSize], symKey[sekSize:]
++	return xB, nil
++}
++
++// SetParameter is the Device side, which this package does not implement.
++func (s *MLKEMSession) SetParameter(_ []byte, _ *rsa.PrivateKey) error {
++	return fmt.Errorf("%s: device side is not implemented in go-fdo", s.suiteName())
++}
++
++func (s *MLKEMSession) suiteName() Suite {
++	if s.hybrid {
++		return ECDH256MLKEM768Suite
++	}
++	return MLKEM768Suite
++}
++
++type mlkemPersist struct {
++	Hybrid bool
++	ParamA []byte
++	Cipher CipherSuiteID
++	SEK    []byte
++	SVK    []byte
++}
++
++func (s *MLKEMSession) MarshalCBOR() ([]byte, error) {
++	return cbor.Marshal(mlkemPersist{Hybrid: s.hybrid, ParamA: s.xA, Cipher: s.ID, SEK: s.SEK, SVK: s.SVK})
++}
++
++func (s *MLKEMSession) UnmarshalCBOR(data []byte) error {
++	var persist mlkemPersist
++	if err := cbor.Unmarshal(data, &persist); err != nil {
++		return err
++	}
++	*s = MLKEMSession{
++		hybrid: persist.Hybrid,
++		xA:     persist.ParamA,
++		SessionCrypter: SessionCrypter{
++			ID:     persist.Cipher,
++			Cipher: persist.Cipher.Suite(),
++			SEK:    persist.SEK,
++			SVK:    persist.SVK,
++		},
++	}
++	return nil
++}
++
++var _ encoding.BinaryMarshaler = (*MLKEMSession)(nil)
++var _ encoding.BinaryUnmarshaler = (*MLKEMSession)(nil)
++
++func (s *MLKEMSession) MarshalBinary() ([]byte, error) { return s.MarshalCBOR() }
++
++func (s *MLKEMSession) UnmarshalBinary(data []byte) error { return s.UnmarshalCBOR(data) }
+diff --git a/kex/suite.go b/kex/suite.go
+index 4791445..73e58eb 100644
+--- a/kex/suite.go
++++ b/kex/suite.go
+@@ -94,6 +94,11 @@ const (
+ //	│ ECDSA NIST P-384      ECDSA NIST P-384            ECDH384                                                           │
+ //	└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ func (s Suite) Valid(device, owner crypto.PublicKey) bool { //nolint:gocyclo
++	// the post-quantum suites pair with any ECDSA owner key
++	if s == MLKEM768Suite || s == ECDH256MLKEM768Suite {
++		_, ok := owner.(*ecdsa.PublicKey)
++		return ok
++	}
+ 	var deviceIsP256, deviceIsP384, deviceIsRSA bool
+ 	switch deviceKey := device.(type) {
+ 	case *rsa.PublicKey:
+diff --git a/to2_server_v200.go b/to2_server_v200.go
+index effa723..78bafad 100644
+--- a/to2_server_v200.go
++++ b/to2_server_v200.go
+@@ -124,6 +124,7 @@ func selectHashType20(offered []protocol.HashAlg) (protocol.HashAlg, bool) {
+ // exchange parameter in TO2.ProveDevice20.
+ var kexSuites20 = []kex.Suite{
+ 	kex.ECDH384Suite, kex.ECDH256Suite, kex.DHKEXid15Suite, kex.DHKEXid14Suite,
++	kex.ECDH256MLKEM768Suite, kex.MLKEM768Suite,
+ }
+ 
+ // cipherSuites20 lists the cipher suites the Owner offers, in order of
+@@ -175,7 +176,8 @@ func ownerAllowsKex(suite kex.Suite, owner crypto.PublicKey) bool {
+ 	switch key := owner.(type) {
+ 	case *ecdsa.PublicKey:
+ 		return (suite == kex.ECDH256Suite && key.Curve == elliptic.P256()) ||
+-			(suite == kex.ECDH384Suite && key.Curve == elliptic.P384())
++			(suite == kex.ECDH384Suite && key.Curve == elliptic.P384()) ||
++			suite == kex.ECDH256MLKEM768Suite || suite == kex.MLKEM768Suite
+ 	case *rsa.PublicKey:
+ 		return (suite == kex.DHKEXid14Suite && key.Size() == 2048/8) ||
+ 			(suite == kex.DHKEXid15Suite && key.Size() == 3072/8)

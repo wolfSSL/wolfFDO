@@ -1,0 +1,12 @@
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/10 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 267\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: [h'86', ["com.example.test"], h'850a01733533303334393235333333303530373939333566676f7465737458d43081d1307a0201003018311630140603550403130d6465766963652e676f2d66646f3059301306072a8648ce3d020106082a8648ce3d03010703420004578c6df0476434713119d5e8bf80949c270d0c1f8a85bec70c1cc30c4ec3de3f27032203b943420dc116d7b48af91cd6ed5d80339795e04fc1b9756cd068bbeba000300a06082a8648ce3d040302034700304402203e5c4709c64737db9c905565daeec7a343293b008346b8c0eec43d10ecce6b1d02203bf0f1ea850f4068d2cb03650ae6a479e093e176628ae966472f7f6acbe3d2fb']
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 219\r\nAuthorization: Bearer fWQK2oGRdqdWpFY2texDwGbVevvjUOnrtCUtQB80VfWq2m6LtIZvTBMeLiluOOJN\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 11
+  body: [h'86', ["com.example.test"], h'8618c850c6344876eb0e278580cc8bc11fae47698281820d410083820c41018202515000000000000000000000ffff7f00000182034319270e66676f74657374830a01585b3059301306072a8648ce3d020106082a8648ce3d030107034200042a108dac439d64762436f611dc40efc50cdade0585151d823afc3cc0ce69492d0ed01452fcffe66579bab8d68ddb1d42ceab2235e5a50aa5e7b380d24f621417822f582012eeb25382dfea1630c32cb82f87f0290a5c6a8f60efa22e3e625f2f0fe4084b']
+[17:22:02] DEBUG: request
+  dump: POST /fdo/200/msg/12 HTTP/1.1\r\nHost: 127.0.0.1:9998\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 37\r\nAuthorization: Bearer fWQK2oGRdqdWpFY2texDwGbVevvjUOnrtCUtQB80VfWq2m6LtIZvTBMeLiluOOJN\r\nContent-Type: application/cbor\r\nAccept-Encoding: gzip
+  body: [[5, h'bc706dec28edf63e2b60f29c5039f8ed0c22b57a84cf097397db23df7e884431']]
+[17:22:02] DEBUG: response
+  dump: HTTP/1.1 200 OK\r\nContent-Length: 1\r\nAuthorization: Bearer fWQK2oGRdqdWpFY2texDwGbVevvjUOnrtCUtQB80VfWq2m6LtIZvTBMeLiluOOJN\r\nContent-Type: application/cbor\r\nDate: Tue, 27 Oct 2026 00:22:02 GMT\r\nMessage-Type: 13
+  body: []

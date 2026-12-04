@@ -1,0 +1,42 @@
+name: fuzz
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+# the libFuzzer harnesses under ASan and UBSan; the corpus grows across
+# runs through the cache, a finding fails the job and uploads the input
+jobs:
+  libfuzzer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/cache@v5
+        with:
+          path: tests/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: wolfSSL from the submodule
+        run: make CC=clang build/host/libwolfssl.a
+      - name: run
+        run: |
+          sudo sysctl vm.mmap_rnd_bits=28
+          SECONDS_PER_HARNESS=60
+          if [ "${{ github.event_name }}" = "schedule" ]; then SECONDS_PER_HARNESS=600; fi
+          make -C tests/fuzz run SECONDS=$SECONDS_PER_HARNESS
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: fuzz-findings
+          path: |
+            tests/fuzz/crash-*
+            tests/fuzz/timeout-*
+            tests/fuzz/oom-*
+            tests/fuzz/build/*.log
+          retention-days: 30

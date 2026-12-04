@@ -1,0 +1,37 @@
+name: size
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# the Cortex-M33 footprint of every profile, held to tools/size/BUDGET
+jobs:
+  cortex-m33:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - name: footprint against the budget
+        run: |
+          fail=0
+          echo '## Cortex-M33 footprint (bytes)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          for knob in "" DELEGATE=1 PROTO11=1 ES384=1 CSR=1 NOSHA384=1; do
+            make -C tools/size $knob report > "footprint-${knob:-es256}.txt" 2>&1
+            make -s -C tools/size $knob budget | tee -a "$GITHUB_STEP_SUMMARY"
+            make -s -C tools/size $knob check-budget || fail=1
+          done
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: footprint-cortex-m33
+          path: |
+            footprint*.txt
+            tools/size/build-*/wolffdo_size.map

@@ -32,3 +32,16 @@ cp config/examples/sim.config .config && make && cd ..
 make wolfboot WOLFBOOT_DIR=wbsim
 tools/interop/wolfboot_sim.sh ../fdo wbsim
 ``` `examples/onboard` prints the key exchange suite it negotiated, which the script checks for the post-quantum runs.
+
+## fdo.bmo
+
+`run_bmo.sh` runs `examples/onboard` built with `BMO=1` against the owner side of fdo.bmo, which is not in the go-fdo commit above: it is on the `fdo20-merge3` branch of github.com/bkgoodman/go-fdo (pull request 208 upstream), tested at commit `402b60a`. It covers an image on the TO2 channel, a refused offer followed by an accepted one, an Owner-signed image with a signed BIOS parameter set, an image signed by a provisioning (PERM.7) delegate, and a `not_after` scope refused with 17 because the example has no trusted clock. The device runs FDO 1.1 by default: that branch puts the Device random before the Owner random in the FDO 2.0 shared secret, as the FDO 2.0 draft specifies, and the commit above does not. Examples built with `WOLFFDO_KEX20_DEVICE_RAND_FIRST` use that order and run the same cases in FDO 2.0 with `FDO_PROTVER=200`.
+
+```
+git clone -b fdo20-merge3 https://github.com/bkgoodman/go-fdo bk-go-fdo
+cd bk-go-fdo/examples && go build -o ../../fdo-bmo ./cmd && cd ../..
+make BMO=1 examples                            # in wolfFDO
+tools/interop/run_bmo.sh ../fdo-bmo 9996 /tmp/interop-bmo
+make BMO=1 EXTRA_CFLAGS=-DWOLFFDO_KEX20_DEVICE_RAND_FIRST examples
+FDO_PROTVER=200 tools/interop/run_bmo.sh ../fdo-bmo 9996 /tmp/interop-bmo20
+```

@@ -1,5 +1,12 @@
 # wolfFDO change log
 
+## Unreleased
+
+* fdo.bmo (`WOLFFDO_HAVE_BMO`, `make BMO=1`): bare metal onboarding images streamed into a download sink with SHA-256 or SHA-384 checked, BIOS parameter sets, channel authority for the Owner and provisioning (PERM.7) delegates, COSE_Sign1 artifacts signed by the Owner or a delegate x5chain, and scope checks; `examples/onboard` enables it with `WOLFFDO_BMO=1`, `tools/interop/run_bmo.sh` runs it against go-fdo pull request 208 in CI, and `fuzz_bmo` fuzzes the signed artifacts past their signature check.
+* Delegate chains grant the provisioning permission (PERM.7).
+* COSE_Sign1 protected headers may carry text labels.
+* `WOLFFDO_KEX20_DEVICE_RAND_FIRST` puts the device's random first in the FDO 2.0 ShSe.
+
 ## 0.1.0 (2026-12-04)
 
 The first version: the FDO 2.0 and 1.1 device agent with its software, TPM 2.0 and wolfBoot backends, the host examples, the NUCLEO-H563ZI agent, and the test suite with the mock Owner, the fuzz harnesses and the go-fdo interoperability matrix.

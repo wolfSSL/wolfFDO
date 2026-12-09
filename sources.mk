@@ -24,6 +24,7 @@ WOLFFDO_CORE_SRC += fdo_sim_download.c
 WOLFFDO_CORE_SRC += fdo_sim_upload.c
 WOLFFDO_CORE_SRC += fdo_sim_wget.c
 WOLFFDO_CORE_SRC += fdo_sim_command.c
+WOLFFDO_CORE_SRC += fdo_sim_bmo.c
 WOLFFDO_CORE_SRC += fdo_delegate.c
 WOLFFDO_CORE_SRC += fdo_rv.c
 WOLFFDO_CORE_SRC += fdo.c

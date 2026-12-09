@@ -74,6 +74,7 @@ int main(int argc, char** argv)
     failures += test_flow();
     failures += test_net_tls();
     failures += test_port();
+    failures += test_bmo();
     printf("=== Results: %s ===\n", (failures == 0) ? "ALL PASSED" : "FAILURES");
     return (failures == 0) ? 0 : 1;
 }

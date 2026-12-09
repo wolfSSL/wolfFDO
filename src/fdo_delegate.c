@@ -187,8 +187,9 @@ static uint32_t cert_perms(const DecodedCert* dc)
             }
             if ((len == sizeof(permOidPrefix) + 1u) &&
                 (memcmp(oid, permOidPrefix, sizeof(permOidPrefix)) == 0) &&
-                (oid[sizeof(permOidPrefix)] >= 1u) &&
-                (oid[sizeof(permOidPrefix)] <= 4u)) {
+                (((oid[sizeof(permOidPrefix)] >= 1u) &&
+                  (oid[sizeof(permOidPrefix)] <= 4u)) ||
+                 (oid[sizeof(permOidPrefix)] == 7u))) {
                 perms |= 1u << (oid[sizeof(permOidPrefix)] - 1u);
             }
         }
@@ -311,7 +312,8 @@ int wolfFDO_DelegateChainVerify(const WOLFFDO_DELEGATE_CHAIN* c,
     uint8_t issuerSpki[WOLFFDO_MAX_PUBKEY_SZ];
     size_t issuerSpkiLen;
     int issuerIsRsa;
-    uint32_t granted = WOLFFDO_DLG_ONBOARD_ANY | WOLFFDO_DLG_REDIRECT;
+    uint32_t granted = WOLFFDO_DLG_ONBOARD_ANY | WOLFFDO_DLG_REDIRECT |
+                       WOLFFDO_DLG_PROVISION;
     uint8_t pkType = 0u;
     size_t i;
 

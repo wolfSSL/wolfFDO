@@ -21,7 +21,7 @@ jobs:
           fail=0
           echo '## Cortex-M33 footprint (bytes)' >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          for knob in "" DELEGATE=1 PROTO11=1 ES384=1 CSR=1 NOSHA384=1; do
+          for knob in "" DELEGATE=1 PROTO11=1 ES384=1 CSR=1 NOSHA384=1 BMO=1; do
             make -C tools/size $knob report > "footprint-${knob:-es256}.txt" 2>&1
             make -s -C tools/size $knob budget | tee -a "$GITHUB_STEP_SUMMARY"
             make -s -C tools/size $knob check-budget || fail=1

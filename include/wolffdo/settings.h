@@ -203,6 +203,16 @@
 #ifndef WOLFFDO_WGET_IDLE_ROUNDS
     #define WOLFFDO_WGET_IDLE_ROUNDS 60u
 #endif
+/* fdo.bmo: longest image_type, boot_args and version kept. */
+#ifndef WOLFFDO_BMO_TYPE_SZ
+    #define WOLFFDO_BMO_TYPE_SZ 80
+#endif
+#ifndef WOLFFDO_BMO_ARGS_SZ
+    #define WOLFFDO_BMO_ARGS_SZ 256
+#endif
+#ifndef WOLFFDO_BMO_VER_SZ
+    #define WOLFFDO_BMO_VER_SZ 32
+#endif
 /* Delegation: longest delegate certificate chain accepted (leaf first, the
  * top signed by the Owner); WOLFFDO_NO_DELEGATE refuses delegate chains in
  * TO2.ProveOVHdr20 and the rendezvous blob. */

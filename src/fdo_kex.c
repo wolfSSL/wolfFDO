@@ -477,7 +477,7 @@ int wolfFDO_KexMlKemDerive(WOLFFDO_KEX_MLKEM* kex, const uint8_t* peer,
                 ret = WOLFFDO_E_PROTOCOL;
             }
             else {
-                ret = wolfFDO_KexEcdhDerive(&kex->ecdh, WOLFFDO_KEX_PEER_RAND_FIRST,
+                ret = wolfFDO_KexEcdhDerive(&kex->ecdh, WOLFFDO_KEX20_ORDER,
                                             peer, WOLFFDO_ECDH256_PARAM_SZ,
                                             shSe, shSeSz, &ecdhLen);
                 off = WOLFFDO_ECDH256_PARAM_SZ;

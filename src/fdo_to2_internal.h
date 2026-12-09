@@ -144,6 +144,11 @@ WOLFFDO_LOCAL int wolfFDO_To2Verify(WOLFFDO_TO2* t, WOLFFDO_VERIFY_KEY* vk,
                                     size_t inLen);
 
 WOLFFDO_LOCAL void wolfFDO_To2KexFree(WOLFFDO_TO2* t);
+#ifdef WOLFFDO_HAVE_BMO
+/* Keep a copy of the Owner key TO2 checked ProveOVHdr against. */
+WOLFFDO_LOCAL int wolfFDO_To2KeepOwner(WOLFFDO_TO2* t,
+                                       const WOLFFDO_PUBKEY* pk);
+#endif
 
 /* Protocol steps after TO2.ProveDevice20, one file each. */
 WOLFFDO_LOCAL int wolfFDO_To2ProveOvHdr(WOLFFDO_TO2* t, size_t respLen);

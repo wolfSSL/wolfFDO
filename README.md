@@ -16,7 +16,7 @@ Interoperability is tested in CI against the [go-fdo](https://github.com/fido-de
 * Ownership voucher chain verification, credential replacement at TO2 Done with HMAC secret rotation, credential reuse, DispDisable
 * Delegation: an Owner delegate (X.509 chain with the FDO permission OIDs) may sign TO2.ProveOVHdr20, credential reuse and the rendezvous blob; resale and disable need the matching permission
 * RendezvousInfo directive interpretation (DNS then IP, port, protocol, bypass, delay), unusable directives skipped
-* ServiceInfo modules: devmod, fdo.download (SHA-384 checked) with a pluggable download sink, fdo.upload with a pluggable file source, fdo.wget (http and https, chunked or not) into the download sink, fdo.command with a pluggable runner (POSIX fork and exec, behind an allow-list)
+* ServiceInfo modules: devmod, fdo.download (SHA-384 checked) with a pluggable download sink, fdo.upload with a pluggable file source, fdo.wget (http and https, chunked or not) into the download sink, fdo.command with a pluggable runner (POSIX fork and exec, behind an allow-list), and fdo.bmo (bare metal onboarding, `WOLFFDO_HAVE_BMO`): a boot image streamed into the download sink with its SHA-256 or SHA-384 checked, and BIOS parameter sets, offered by the Owner or by a delegate with the provisioning permission or as signed artifacts
 * Backends: software key, file and flash credential stores, TPM 2.0 key and HMAC objects with an NV credential store, wolfBoot update partition sink (direct or through the TrustZone secure gateway), POSIX sockets, wolfIP for bare-metal targets, and TLS with wolfSSL over either of them (server certificate pinned by the RendezvousInfo hash, a configured pin, or a CA chain)
 * Error strings (`wolfFDO_ErrorString`) and a log callback for `WOLFFDO_DEBUG` builds; module and backend error codes come back unchanged
 
@@ -63,7 +63,7 @@ make check examples
 | `make wolfboot WOLFBOOT_DIR=` | `examples/onboard_wolfboot` against a built wolfBoot simulator tree |
 | `make coverage` | the unit tests under gcov, lcov report in `build/coverage/` |
 | `make install PREFIX=` | headers, libraries and `wolffdo.pc` |
-| `make -C tools/size report` | the Cortex-M33 footprint of a profile (`ES384=1`, `DELEGATE=1`, `PROTO11=1`, `CSR=1`, `NOSHA384=1`); `check-budget` holds it to `tools/size/BUDGET` |
+| `make -C tools/size report` | the Cortex-M33 footprint of a profile (`ES384=1`, `DELEGATE=1`, `PROTO11=1`, `CSR=1`, `NOSHA384=1`, `BMO=1`); `check-budget` holds it to `tools/size/BUDGET` |
 | `make -C tests/fuzz run SECONDS=60` | the libFuzzer harnesses (clang, ASan and UBSan) |
 | `make -C tools/vectors check` | the captured go-fdo vectors still match the transcripts |
 | `make doc` | the API reference from the public headers into `docs/html/` (Doxygen); `make doc-check` fails on any undocumented function or Doxygen warning |
@@ -99,6 +99,8 @@ Every option is a preprocessor define, read from `user_settings.h` or the compil
 | `WOLFFDO_NO_SHA384` | SHA-384 and SHA-512 out (needs `WOLFFDO_NO_DOWNLOAD`, not `WOLFFDO_ES384`, and leaves fdo.upload and fdo.wget out); the device offers SHA-256 only |
 | `WOLFFDO_NO_ERROR_REPORT` | no ErrorMessage sent to the server when the device stops a protocol |
 | `WOLFFDO_NO_ERROR_STRINGS` | `wolfFDO_ErrorString` returns an empty string |
+| `WOLFFDO_HAVE_BMO` | the fdo.bmo module (`make BMO=1`) |
+| `WOLFFDO_KEX20_DEVICE_RAND_FIRST` | FDO 2.0 ShSe as Shx \|\| DeviceRandom \|\| OwnerRandom, the 2.0 draft's order, for owners that use it (go-fdo `fdo20-merge3`); Owner random first otherwise, as go-fdo through PR 285 |
 | `WOLFFDO_DEBUG` | the log callback (`wolfFDO_SetLogCb`) hears every message sent, received and failed |
 | `WOLFFDO_MAX_MSG_SZ` | the message buffer the application supplies (4096, or 8192 with ML-DSA) |
 | `WOLFFDO_MAX_HOST_SZ` | longest server name, NUL included (128; 64 on the embedded profiles) |
@@ -163,6 +165,8 @@ The host examples share `examples/common.c`, keep the credential in two files ne
 * fdo.download, fdo.upload, fdo.wget from a local HTTP server and fdo.command running `date`, each file and output checked
 * `tools/interop/wolfboot_sim.sh`: a signed version 2 image delivered through fdo.download, staged by `examples/onboard_wolfboot` and booted by the wolfBoot simulator
 
+`tools/interop/run_bmo.sh` runs fdo.bmo against the owner side in go-fdo pull request 208 (the `fdo20-merge3` branch, pinned in CI) over FDO 1.1 and 2.0: an image on the TO2 channel, a refused offer then an accepted one, Owner-signed and provisioning-delegate-signed images, a signed BIOS parameter set, and a validity scope refused.
+
 The parsers are also tested against DI and TO1/TO2 messages captured from go-fdo (`tools/vectors/`), and the delegate tests use certificate chains go-fdo issued. The NUCLEO-H563ZI agent has onboarded against the same server over HTTP and over TLS 1.3, with the delivered image installed by wolfBoot. `tools/interop/README.md` says how to build the server.
 
 ## Testing
@@ -178,7 +182,8 @@ CI (`.github/workflows/`) runs the suite with gcc, clang and on macOS, under the
 * fdo.command runs whatever the Owner sends; put `wolfFDO_CmdAllow` with an allow-list in front of the runner, as `examples/onboard` does (it allows `date` and `echo`).
 * fdo.wget connects wherever the Owner's URL points, hosts on the device's own network included, unless `wolfFDO_WgetSetAllow` sets a check; an https URL is only as trusted as the TLS transport given to `wolfFDO_WgetInit` (a plain socket fetches http only).
 * fdo.upload sends any file its `WOLFFDO_UL_SOURCE` agrees to open, and fdo.download and fdo.wget write under the name the Owner sends; the source and sink decide what is reachable (in `examples/` the source serves one directory and refuses path separators, `.` and `..`, and the sink keeps only the last path component).
-* The session key exchange follows go-fdo for the order of the two randoms in ShSe (the Owner's first in FDO 2.0, the device's first in 1.1; section 3.7.3 of the 2.0 text still reads as the 1.1 order) and uses HMAC-SHA256 in the KDF for both AES-GCM suites, as go-fdo's cipher table does.
+* The session key exchange follows go-fdo through pull request 285 for the order of the two randoms in ShSe (the Owner's first in FDO 2.0, the device's first in 1.1); `WOLFFDO_KEX20_DEVICE_RAND_FIRST` puts the device's first in FDO 2.0 as well, the 2.0 draft's order by role, which go-fdo's `fdo20-merge3` branch and fdo-uefi-rs use. It uses HMAC-SHA256 in the KDF for both AES-GCM suites, as go-fdo's cipher table does.
+* fdo.bmo takes an unsigned image-begin from the Owner itself or from a delegate whose chain grants the provisioning permission (PERM.7); `wolfFDO_BmoSetStrict` requires a signed artifact always. An image with no hash in image-begin or image-end is refused. A signed image-begin must carry `expected_hash`, a failed signature is never retried as unsigned, and a BIOS parameter set is taken only signed. In `examples/onboard` fdo.bmo writes under `bmo/` in the output directory, out of reach of fdo.download and fdo.wget. A scope with a validity window needs the `now` callback (a trusted clock) and is refused otherwise.
 * A delegate certificate's validity dates are not checked (no clock on the device); its chain, the permission OIDs and the Owner's signature are.
 * An ErrorMessage with code 7 (`WOLFFDO_EC_SWITCH_VERSION`) is reported to the application as `WOLFFDO_E_PEER`; the credential fixes the protocol version, so switching is the manufacturer's decision at DI.
 * `WOLFFDO_NO_ERROR_REPORT` keeps the device quiet about why it stopped, which the specification allows.
@@ -192,6 +197,7 @@ The specification asks a device to support one combination of each choice (secti
 * Owner keys are taken in X.509 encoding only; the X5CHAIN and COSEKEY encodings are refused.
 * RendezvousInfo: RVUserInput directives are skipped, and the Wi-Fi, medium, client certificate and external RV instructions are ignored. HTTP and HTTPS only (no CoAP), and no `rvserver.local` discovery over mDNS.
 * HashML-DSA-65 attestation uses a private-use COSE algorithm identifier with a SHA-256 pre-hash, so only Owners that know wolfFDO's profile verify it.
+* fdo.bmo: inline delivery only (URL and meta-URL offers get code 14), chunks in order, and a `generation` scope is refused (no rollback-protected counter yet).
 * fdo.csr is not implemented. An fdo.download cut short by a lost connection starts again from the first byte on the retried TO2, since the module carries no offset.
 * The go-fdo interoperability run needs go-fdo's FDO 2.0 pull request 285 plus `tools/interop/go-fdo-pr285.patch` (`tools/interop/README.md`).
 * The NUCLEO-H563ZI example needs wolfBoot with `examples/stm32h563/wolfboot_ns_data.patch` until [wolfBoot pull request 1023](https://github.com/wolfSSL/wolfBoot/pull/1023), which adds the same SAU window, is merged. The TPM 2.0 backend is tested on the Raspberry Pi 5 and swtpm, not on that board yet.
@@ -208,7 +214,7 @@ The specification asks a device to support one combination of each choice (secti
 | wolfCrypt (P-256, SHA-256/384, AES-GCM, HMAC, DRBG) | 50,309 |
 | whole image with the reference application | 84,705 |
 
-`sizeof(WOLFFDO_CTX)` is 4,680 bytes and the application's static RAM 10,060 bytes, message buffer included. `tools/size/BUDGET` holds every profile.
+`sizeof(WOLFFDO_CTX)` is 4,680 bytes and the application's static RAM 10,060 bytes, message buffer included. `tools/size/BUDGET` holds every profile. The `BMO=1` profile adds fdo.bmo: 4,729 bytes of wolfFDO flash, 176 bytes of `WOLFFDO_CTX` (the Owner key TO2 proved) and 1,072 bytes of static RAM with the module state.
 
 The NUCLEO-H563ZI agent (`arm-none-eabi-size`, GCC 13.2, and the agent's own report over the console after an onboarding with fdo.download against go-fdo `-insecure-tls`, whose certificate is ECDSA P-384):
 

@@ -103,6 +103,10 @@ CFLAGS   += $(WOLFCOSE_FLAGS)
 ifdef WERROR
 CFLAGS   += -Werror
 endif
+ifeq ($(BMO),1)
+CFLAGS   += -DWOLFFDO_HAVE_BMO
+PC_CFLAGS += -DWOLFFDO_HAVE_BMO
+endif
 override CFLAGS += $(EXTRA_CFLAGS)
 LDLIBS   += $(WOLFCOSE_LIB) $(WOLFSSL_LIBS) -lm
 
@@ -135,7 +139,7 @@ TEST_SRC  = tests/test_main.c tests/test_cbor.c tests/test_types.c \
             tests/test_crypto.c tests/test_cred.c \
             tests/test_eat.c tests/test_kex.c \
             tests/test_di.c tests/test_to1.c tests/test_to2.c tests/test_rv.c tests/test_rsa.c \
-            tests/test_flow.c tests/test_net_tls.c tests/test_port.c \
+            tests/test_flow.c tests/test_net_tls.c tests/test_port.c tests/test_bmo.c \
             tests/mock_owner.c
 TEST_OBJ  = $(addprefix $(OUT)/,$(TEST_SRC:.c=.o))
 TEST_BIN  = tests/wolffdo_test
@@ -270,7 +274,7 @@ check: $(TEST_BIN)
 # built with, so that `pkg-config --cflags --libs wolffdo` compiles and
 # links an application
 PC_FILE = $(OUT)/wolffdo.pc
-$(PC_FILE): wolffdo.pc.in include/wolffdo/version.h
+$(PC_FILE): wolffdo.pc.in include/wolffdo/version.h $(STAMP)
 	sed -e 's|@PREFIX@|$(PREFIX)|g' -e 's|@VERSION@|$(VERSION)|g' \
 	    -e 's|@CFLAGS@|$(PC_CFLAGS)|g' -e 's|@LIBS@|$(PC_LIBS)|g' \
 	    -e 's|@REQUIRES@|$(PC_REQUIRES)|g' $< > $@

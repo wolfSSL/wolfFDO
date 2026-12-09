@@ -21,7 +21,8 @@
 /* libFuzzer harness for the Owner ServiceInfo path: the input is a
  * selector byte and a ServiceInfo array of [key, bstr value] items handed
  * to a module the way the TO2 loop does: fdo.download with a sink that
- * only counts, or fdo.command with a runner that finishes at once. */
+ * only counts, fdo.command with a runner that finishes at once, or
+ * fdo.bmo into the same sink, its peer an Owner or a delegate. */
 
 #include <stdint.h>
 #include <stddef.h>
@@ -87,10 +88,38 @@ static int cmd_stop(void* ctx)
 
 static const WOLFFDO_CMD_RUNNER cmdRunner = { cmd_start, cmd_poll, cmd_stop };
 
+#ifdef WOLFFDO_HAVE_BMO
+static int bmo_accept(void* ctx, const WOLFFDO_BMO_IMAGE* img)
+{
+    (void)ctx;
+    return (img->type[0] == 'x') ? 1 : 0;
+}
+
+static int bmo_set(void* ctx, const uint8_t* params, size_t len, char* msg,
+                   size_t msgSz)
+{
+    (void)ctx; (void)params; (void)msg; (void)msgSz;
+    return (int)(len % 3u);
+}
+
+static int bmo_now(void* ctx, uint64_t* sec)
+{
+    (void)ctx;
+    *sec = 1900000000u;
+    return 0;
+}
+
+static const WOLFFDO_BMO_CB bmoCb = { bmo_accept, bmo_set, bmo_now };
+#endif
+
 int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     static WOLFFDO_TO2 to2;
     static WOLFFDO_COMMAND cmd;
+#ifdef WOLFFDO_HAVE_BMO
+    static WOLFFDO_BMO bmo;
+    static WOLFFDO_CRED cred;
+#endif
     WOLFFDO_DOWNLOAD dl;
     WOLFFDO_MODULE mod;
     COUNT_SINK sink;
@@ -109,6 +138,18 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     }
     memset(&to2, 0, sizeof(to2));
     memset(&sink, 0, sizeof(sink));
+#ifdef WOLFFDO_HAVE_BMO
+    if (data[0] & 0x02u) {
+        to2.cred = &cred;
+        to2.delegated = (data[0] & 0x04u) ? 1 : 0;
+        to2.delegatePerms = (data[0] & 0x08u) ? WOLFFDO_DLG_PROVISION : 0u;
+        ret = wolfFDO_BmoInit(&bmo, &bmoCb, NULL, &countSink, &sink, &mod);
+        if ((ret == WOLFFDO_SUCCESS) && (data[0] & 0x10u)) {
+            wolfFDO_BmoSetStrict(&bmo, 1);
+        }
+    }
+    else
+#endif
     if (data[0] & 0x01u) {
         ret = wolfFDO_CommandInit(&cmd, &cmdRunner, NULL, &mod);
     }
@@ -153,6 +194,9 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
             (void)wolfFDO_To2QueueKv(&to2, "other:active", (const uint8_t*)"\xf4",
                                      1u);
         }
+    }
+    if (mod.end != NULL) {
+        mod.end(mod.ctx);
     }
     return 0;
 }

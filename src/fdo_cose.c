@@ -203,7 +203,7 @@ static int sign1_alg(const uint8_t* prot, size_t protLen, int32_t* alg)
     WOLFCOSE_CBOR_CTX ctx;
     size_t count = 0u;
     size_t i;
-    int64_t label = 0;
+    WOLFCOSE_CBOR_LABEL label;
     int64_t v = 0;
     int haveAlg = 0;
 
@@ -212,15 +212,15 @@ static int sign1_alg(const uint8_t* prot, size_t protLen, int32_t* alg)
         ret = wolfFDO_CborErr(wc_CBOR_DecodeMapStart(&ctx, &count));
     }
     for (i = 0u; (ret == WOLFFDO_SUCCESS) && (i < count); i++) {
-        ret = wolfFDO_CborErr(wc_CBOR_DecodeInt(&ctx, &label));
+        ret = wolfFDO_CborErr(wc_CBOR_DecodeLabel(&ctx, &label));
         if (ret != WOLFFDO_SUCCESS) {
             break;
         }
-        if (label == WOLFCOSE_HDR_ALG) {
+        if (wc_CBOR_LabelIsInt(&label, WOLFCOSE_HDR_ALG)) {
             ret = wolfFDO_CborErr(wc_CBOR_DecodeInt(&ctx, &v));
             haveAlg = 1;
         }
-        else if (label == WOLFCOSE_HDR_CRIT) {
+        else if (wc_CBOR_LabelIsInt(&label, WOLFCOSE_HDR_CRIT)) {
             ret = WOLFFDO_E_UNSUPPORTED;
         }
         else {

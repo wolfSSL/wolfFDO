@@ -130,6 +130,21 @@ static int set_signer(WOLFFDO_TO2* t, const WOLFFDO_PUBKEY* pk)
     return ret;
 }
 
+#ifdef WOLFFDO_HAVE_BMO
+int wolfFDO_To2KeepOwner(WOLFFDO_TO2* t, const WOLFFDO_PUBKEY* pk)
+{
+    int ret = WOLFFDO_E_LIMIT;
+
+    if (pk->bodyLen <= sizeof(t->ownerSpki)) {
+        memcpy(t->ownerSpki, pk->body, pk->bodyLen);
+        t->owner = *pk;
+        t->owner.body = t->ownerSpki;
+        ret = WOLFFDO_SUCCESS;
+    }
+    return ret;
+}
+#endif
+
 /* The Owner signed in person, or a delegate whose chain leads to the Owner
  * key and grants an onboard permission signed in its place. */
 static int load_signer(WOLFFDO_TO2* t, const OVHDR_VIEW* v)
@@ -158,6 +173,11 @@ static int load_signer(WOLFFDO_TO2* t, const OVHDR_VIEW* v)
     else {
         ret = set_signer(t, &v->ownerPk);
     }
+#ifdef WOLFFDO_HAVE_BMO
+    if (ret == WOLFFDO_SUCCESS) {
+        ret = wolfFDO_To2KeepOwner(t, &v->ownerPk);
+    }
+#endif
     return ret;
 }
 
@@ -374,7 +394,7 @@ int wolfFDO_To2ProveOvHdr(WOLFFDO_TO2* t, size_t respLen)
         ret = wolfFDO_To2ChainAnchors(t, &v);
     }
     if (ret == WOLFFDO_SUCCESS) {
-        ret = wolfFDO_To2KexDerive(t, v.xB, v.xBLen, WOLFFDO_KEX_PEER_RAND_FIRST);
+        ret = wolfFDO_To2KexDerive(t, v.xB, v.xBLen, WOLFFDO_KEX20_ORDER);
     }
     return ret;
 }

@@ -22,7 +22,8 @@
  * with devmod and fdo.download through WOLFFDO_CTX) linked against stub
  * transport, credential and sink callbacks so --gc-sections keeps exactly
  * what a port needs. WOLFFDO_SIZE_CSR adds the DeviceMfgInfo with a
- * certificate request that the manufacturer examples send. The sizeof_*
+ * certificate request that the manufacturer examples send, and
+ * WOLFFDO_HAVE_BMO the fdo.bmo module into the same sink. The sizeof_*
  * symbols expose the context sizes to arm-none-eabi-nm. */
 
 #include <string.h>
@@ -100,7 +101,7 @@ static int key_sign(void* ctx, int32_t alg, const uint8_t* tbs, size_t tbsSz,
 }
 static const WOLFFDO_KEY_CB keyCb = { key_hmac_gen, key_hmac, key_sign };
 
-#ifndef WOLFFDO_NO_DOWNLOAD
+#if !defined(WOLFFDO_NO_DOWNLOAD) || defined(WOLFFDO_HAVE_BMO)
 static int sink_begin(void* ctx, const char* name, size_t nameLen,
                       uint32_t length)
 {
@@ -118,9 +119,22 @@ static int sink_end(void* ctx, int ok)
     return 0;
 }
 static const WOLFFDO_DL_SINK sink = { sink_begin, sink_write, sink_end };
-    #define MODULE_COUNT 1u
+#endif
+#ifndef WOLFFDO_NO_DOWNLOAD
+    #define DL_COUNT 1u
 #else
-    #define MODULE_COUNT 0u
+    #define DL_COUNT 0u
+#endif
+#ifdef WOLFFDO_HAVE_BMO
+static int bmo_accept(void* ctx, const WOLFFDO_BMO_IMAGE* img)
+{
+    (void)ctx; (void)img;
+    return 0;
+}
+static const WOLFFDO_BMO_CB bmoCb = { bmo_accept, NULL, NULL };
+    #define MODULE_COUNT (DL_COUNT + 1u)
+#else
+    #define MODULE_COUNT DL_COUNT
 #endif
 
 int wolffdo_size_seed(unsigned char* out, unsigned int sz)
@@ -195,7 +209,10 @@ static WOLFFDO_CTX ctx;
 #ifndef WOLFFDO_NO_DOWNLOAD
 static WOLFFDO_DOWNLOAD dl;
 #endif
-static WOLFFDO_MODULE modules[1];
+#ifdef WOLFFDO_HAVE_BMO
+static WOLFFDO_BMO bmo;
+#endif
+static WOLFFDO_MODULE modules[(MODULE_COUNT > 1u) ? MODULE_COUNT : 1u];
 static WOLFFDO_DEVMOD devmod;
 static WOLFFDO_CONFIG cfg;
 static WC_RNG rng;
@@ -219,6 +236,12 @@ int main(void)
 #ifndef WOLFFDO_NO_DOWNLOAD
     if (ret == 0) {
         ret = wolfFDO_DownloadInit(&dl, &sink, NULL, &modules[0]);
+    }
+#endif
+#ifdef WOLFFDO_HAVE_BMO
+    if (ret == 0) {
+        ret = wolfFDO_BmoInit(&bmo, &bmoCb, NULL, &sink, NULL,
+                              &modules[DL_COUNT]);
     }
 #endif
     if (ret == 0) {

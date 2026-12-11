@@ -914,7 +914,7 @@ static int kex_mlkem(MOCK_OWNER* m, const uint8_t* xA, size_t xALen,
             ret = -1;
         }
         if (ret == 0) {
-            ret = wolfFDO_KexEcdhDerive(&m->kex, WOLFFDO_KEX_OWN_RAND_FIRST,
+            ret = wolfFDO_KexEcdhDerive(&m->kex, WOLFFDO_KEX20_OWNER_ORDER,
                                         xA, WOLFFDO_ECDH256_PARAM_SZ, shSe,
                                         shSeSz, &ecdhLen);
         }
@@ -981,7 +981,7 @@ static int session_keys(MOCK_OWNER* m, const uint8_t* xA, size_t xALen,
             ret = wolfFDO_KexEcdhGetParam(&m->kex, xB, xBSz, xBLen);
         }
         if (ret == 0) {
-            ret = wolfFDO_KexEcdhDerive(&m->kex, WOLFFDO_KEX_OWN_RAND_FIRST, xA,
+            ret = wolfFDO_KexEcdhDerive(&m->kex, WOLFFDO_KEX20_OWNER_ORDER, xA,
                                         xALen, shSe, sizeof(shSe), &shSeLen);
         }
         wolfFDO_KexEcdhFree(&m->kex);

@@ -188,6 +188,11 @@ static int prove_ovhdr11(WOLFFDO_TO2* t, size_t respLen)
     if (ret == WOLFFDO_SUCCESS) {
         ret = wolfFDO_VerifyKeyLoad(&v.ownerPk, &t->vk);
     }
+#ifdef WOLFFDO_HAVE_BMO
+    if (ret == WOLFFDO_SUCCESS) {
+        ret = wolfFDO_To2KeepOwner(t, &v.ownerPk);
+    }
+#endif
     if (ret == WOLFFDO_SUCCESS) {
         ret = wolfFDO_To2Verify(t, &t->vk, NULL, t->buf, respLen);
     }

@@ -37,6 +37,8 @@ option(WOLFFDO_NO_DOWNLOAD "No fdo.download module" OFF)
 option(WOLFFDO_NO_UPLOAD "No fdo.upload module" OFF)
 option(WOLFFDO_NO_WGET "No fdo.wget module" OFF)
 option(WOLFFDO_NO_COMMAND "No fdo.command module" OFF)
+option(WOLFFDO_HAVE_BMO "The fdo.bmo module" OFF)
+option(WOLFFDO_KEX20_DEVICE_RAND_FIRST "FDO 2.0 ShSe with the Device random first" OFF)
 option(WOLFFDO_NO_SHA384 "No SHA-384 (needs no fdo.download, drops fdo.upload and fdo.wget)" OFF)
 option(WOLFFDO_NO_ERROR_REPORT "Send no ErrorMessage on a local failure" OFF)
 option(WOLFFDO_NO_ERROR_STRINGS "No error text table" OFF)
@@ -68,7 +70,8 @@ set(WOLFCOSE_FLAGS WOLFCOSE_ENABLE_DEPRECATED_ALGS WOLFCOSE_ENABLE_ES384
 set(WOLFFDO_OPTIONS WOLFFDO_NO_PQC WOLFFDO_NO_MLKEM WOLFFDO_NO_MLDSA
     WOLFFDO_NO_PROTO_11 WOLFFDO_NO_DELEGATE WOLFFDO_NO_DOWNLOAD
     WOLFFDO_NO_UPLOAD WOLFFDO_NO_WGET WOLFFDO_NO_COMMAND WOLFFDO_NO_SHA384 WOLFFDO_NO_ERROR_REPORT
-    WOLFFDO_NO_ERROR_STRINGS WOLFFDO_ES384 WOLFFDO_DEBUG)
+    WOLFFDO_NO_ERROR_STRINGS WOLFFDO_ES384 WOLFFDO_DEBUG WOLFFDO_HAVE_BMO
+    WOLFFDO_KEX20_DEVICE_RAND_FIRST)
 set(WOLFFDO_DEFS "")
 foreach(opt ${WOLFFDO_OPTIONS})
     if(${opt})
@@ -148,7 +151,7 @@ if(WOLFFDO_BUILD_TESTS)
         tests/test_types.c tests/test_crypto.c tests/test_cred.c
         tests/test_eat.c tests/test_kex.c tests/test_di.c tests/test_to1.c
         tests/test_to2.c tests/test_rv.c tests/test_rsa.c tests/test_flow.c
-        tests/test_net_tls.c tests/test_port.c tests/mock_owner.c)
+        tests/test_net_tls.c tests/test_port.c tests/test_bmo.c tests/mock_owner.c)
     target_compile_options(wolffdo_test PRIVATE ${WOLFFDO_WARNINGS})
     target_link_libraries(wolffdo_test PRIVATE wolffdo_port_posix)
     set_target_properties(wolffdo_test PROPERTIES C_STANDARD 99

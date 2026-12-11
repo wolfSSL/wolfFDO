@@ -107,16 +107,25 @@ WOLFFDO_LOCAL size_t wolfFDO_HttpPutUint(char* out, size_t outSz, size_t pos,
                                          unsigned v);
 WOLFFDO_LOCAL size_t wolfFDO_HttpPutHost(char* out, size_t outSz, size_t pos,
                                          const char* host, uint16_t port);
-/* Open the sink for a file and start its SHA-384; write data to both. */
+#endif
+/* The download stream: shared by fdo.download, fdo.wget and fdo.bmo, and
+ * file-local to fdo.download when it is the only user. */
+#if defined(WOLFFDO_NO_WGET) && !defined(WOLFFDO_HAVE_BMO)
+    #define WOLFFDO_DL_SHARED static
+#else
+    #define WOLFFDO_DL_SHARED WOLFFDO_LOCAL
+/* Open the sink for a file and start its hash (WOLFFDO_HASH_SHA256 or
+ * SHA384); write data to both. */
 WOLFFDO_LOCAL int wolfFDO_DlStreamBegin(WOLFFDO_DL_STREAM* s, const char* name,
-                                        size_t nameLen, uint32_t length);
+                                        size_t nameLen, uint32_t length,
+                                        int32_t hashType);
 WOLFFDO_LOCAL int wolfFDO_DlStreamWrite(WOLFFDO_DL_STREAM* s,
                                         const uint8_t* p, size_t n);
-/* Close the file: ok (in and out) stays set only when the SHA-384 matches
- * sha384 (not checked when NULL) and the sink accepts the end; returns
+/* Close the file: ok (in and out) stays set only when the hash matches
+ * expect (not checked when NULL) and the sink accepts the end; returns
  * WOLFFDO_E_STORAGE when the sink refuses a file that checked. */
 WOLFFDO_LOCAL int wolfFDO_DlStreamEnd(WOLFFDO_DL_STREAM* s,
-                                      const uint8_t* sha384, int* ok);
+                                      const uint8_t* expect, int* ok);
 /* End a file still open as failed. */
 WOLFFDO_LOCAL void wolfFDO_DlStreamAbort(WOLFFDO_DL_STREAM* s);
 #endif

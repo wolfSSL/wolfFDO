@@ -25,16 +25,17 @@
 #include <string.h>
 #include "fdo_internal.h"
 
-#if !defined(WOLFFDO_NO_DOWNLOAD) || !defined(WOLFFDO_NO_WGET)
-WOLFFDO_WGET_SHARED int wolfFDO_DlStreamBegin(WOLFFDO_DL_STREAM* s,
-                                              const char* name, size_t nameLen,
-                                              uint32_t length)
+#if !defined(WOLFFDO_NO_DOWNLOAD) || !defined(WOLFFDO_NO_WGET) || \
+    defined(WOLFFDO_HAVE_BMO)
+WOLFFDO_DL_SHARED int wolfFDO_DlStreamBegin(WOLFFDO_DL_STREAM* s,
+                                            const char* name, size_t nameLen,
+                                            uint32_t length, int32_t hashType)
 {
     WOLFFDO_HASH h;
     int ret;
 
     s->written = 0u;
-    ret = wolfFDO_HashInit(&s->hash, WOLFFDO_HASH_SHA384);
+    ret = wolfFDO_HashInit(&s->hash, hashType);
     if ((ret == WOLFFDO_SUCCESS) && (s->sink->begin != NULL) &&
         (s->sink->begin(s->sinkCtx, name, nameLen, length) != 0)) {
         (void)wolfFDO_HashFinal(&s->hash, &h);
@@ -44,8 +45,8 @@ WOLFFDO_WGET_SHARED int wolfFDO_DlStreamBegin(WOLFFDO_DL_STREAM* s,
     return ret;
 }
 
-WOLFFDO_WGET_SHARED int wolfFDO_DlStreamWrite(WOLFFDO_DL_STREAM* s,
-                                              const uint8_t* p, size_t n)
+WOLFFDO_DL_SHARED int wolfFDO_DlStreamWrite(WOLFFDO_DL_STREAM* s,
+                                            const uint8_t* p, size_t n)
 {
     if (n == 0u) {
         return WOLFFDO_SUCCESS;
@@ -57,8 +58,8 @@ WOLFFDO_WGET_SHARED int wolfFDO_DlStreamWrite(WOLFFDO_DL_STREAM* s,
     return wolfFDO_HashUpdate(&s->hash, p, n);
 }
 
-WOLFFDO_WGET_SHARED int wolfFDO_DlStreamEnd(WOLFFDO_DL_STREAM* s,
-                                            const uint8_t* sha384, int* ok)
+WOLFFDO_DL_SHARED int wolfFDO_DlStreamEnd(WOLFFDO_DL_STREAM* s,
+                                          const uint8_t* expect, int* ok)
 {
     WOLFFDO_HASH h;
     int ret;
@@ -66,7 +67,7 @@ WOLFFDO_WGET_SHARED int wolfFDO_DlStreamEnd(WOLFFDO_DL_STREAM* s,
     ret = wolfFDO_HashFinal(&s->hash, &h);
     s->open = 0;
     if ((ret != WOLFFDO_SUCCESS) ||
-        ((sha384 != NULL) && (memcmp(h.val, sha384, 48u) != 0))) {
+        ((expect != NULL) && (memcmp(h.val, expect, h.len) != 0))) {
         *ok = 0;
     }
     if ((s->sink->end != NULL) && (s->sink->end(s->sinkCtx, *ok) != 0) &&
@@ -77,7 +78,7 @@ WOLFFDO_WGET_SHARED int wolfFDO_DlStreamEnd(WOLFFDO_DL_STREAM* s,
     return ret;
 }
 
-WOLFFDO_WGET_SHARED void wolfFDO_DlStreamAbort(WOLFFDO_DL_STREAM* s)
+WOLFFDO_DL_SHARED void wolfFDO_DlStreamAbort(WOLFFDO_DL_STREAM* s)
 {
     WOLFFDO_HASH h;
 
@@ -183,7 +184,7 @@ static int dl_recv(void* ctx, WOLFFDO_TO2* to2, const char* msg, size_t msgLen,
         ret = wolfFDO_CborErr(wc_CBOR_DecodeBstr(&dec, &p, &pLen));
         if ((ret == WOLFFDO_SUCCESS) && !dl->stream.open) {
             ret = wolfFDO_DlStreamBegin(&dl->stream, dl->name, dl->nameLen,
-                                        dl->length);
+                                        dl->length, WOLFFDO_HASH_SHA384);
         }
         if (ret == WOLFFDO_SUCCESS) {
             ret = wolfFDO_DlStreamWrite(&dl->stream, p, pLen);

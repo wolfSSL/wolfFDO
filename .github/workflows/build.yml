@@ -45,6 +45,16 @@ jobs:
             os: ubuntu-latest
             cc: gcc
             extra_cflags: -DWOLFFDO_NO_ERROR_REPORT -DWOLFFDO_NO_ERROR_STRINGS
+          - name: gcc, fdo.bmo, FDO 2.0 Device random first
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_KEX20_DEVICE_RAND_FIRST
+            bmo: 1
+          - name: gcc, fdo.bmo, no SHA-384 or delegation
+            os: ubuntu-latest
+            cc: gcc
+            extra_cflags: -DWOLFFDO_NO_SHA384 -DWOLFFDO_NO_DOWNLOAD -DWOLFFDO_NO_DELEGATE
+            bmo: 1
           - name: gcc, no SHA-384
             os: ubuntu-latest
             cc: gcc
@@ -61,6 +71,7 @@ jobs:
             os: ubuntu-latest
             cc: gcc
             extra_cflags: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
+            bmo: 1
             # wolfCrypt's ML-DSA Montgomery arithmetic wraps on purpose and
             # its AES-GCM reads 64-bit words unaligned on x86
             tp_extra_cflags: -fsanitize=address,undefined -fno-sanitize=signed-integer-overflow,alignment -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
@@ -70,7 +81,7 @@ jobs:
         with:
           submodules: recursive
       - name: build and test from the submodules
-        run: make CC=${{ matrix.cc }} WERROR=1 EXTRA_CFLAGS="${{ matrix.extra_cflags }}" TP_EXTRA_CFLAGS="${{ matrix.tp_extra_cflags || matrix.extra_cflags }}" check examples tpm
+        run: make CC=${{ matrix.cc }} WERROR=1 BMO=${{ matrix.bmo || 0 }} EXTRA_CFLAGS="${{ matrix.extra_cflags }}" TP_EXTRA_CFLAGS="${{ matrix.tp_extra_cflags || matrix.extra_cflags }}" check examples tpm
       - name: vectors still match the go-fdo captures
         if: matrix.name == 'gcc'
         run: make -C tools/vectors check
@@ -283,6 +294,7 @@ jobs:
           git fetch -q --depth 1 origin "$WOLFBOOT_COMMIT" && git checkout -q FETCH_HEAD
           git submodule update -q --init --depth 1 lib/wolfssl
           cp config/examples/sim.config .config
+          make -j"$(nproc)" keytools
           make -j"$(nproc)"
       - name: onboard_wolfboot
         run: |
@@ -295,3 +307,37 @@ jobs:
           path: |
             /tmp/interop/*.log
             /tmp/interop/wbsim/*.log
+
+  # fdo.bmo against the owner side in go-fdo pull request 208
+  interop-bmo:
+    runs-on: ubuntu-latest
+    name: go-fdo fdo.bmo interop
+    env:
+      GOFDO_BMO_COMMIT: 402b60a778b66b3095d35686a72d253f1c3d36b9
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+      - name: go-fdo server
+        run: |
+          git clone -q https://github.com/bkgoodman/go-fdo "$HOME/go-fdo"
+          cd "$HOME/go-fdo"
+          git fetch -q --depth 1 origin "$GOFDO_BMO_COMMIT"
+          git checkout -q "$GOFDO_BMO_COMMIT"
+          cd examples && go build -o "$HOME/fdo" ./cmd
+      - name: FDO 1.1
+        run: |
+          make WERROR=1 BMO=1 examples
+          tools/interop/run_bmo.sh "$HOME/fdo" 9996 /tmp/interop-bmo/101
+      - name: FDO 2.0
+        run: |
+          make WERROR=1 BMO=1 EXTRA_CFLAGS=-DWOLFFDO_KEX20_DEVICE_RAND_FIRST examples
+          FDO_PROTVER=200 tools/interop/run_bmo.sh "$HOME/fdo" 9996 /tmp/interop-bmo/200
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: interop-bmo-logs
+          path: /tmp/interop-bmo

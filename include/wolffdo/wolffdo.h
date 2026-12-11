@@ -807,6 +807,11 @@ struct WOLFFDO_TO2 {
     int      delegated;
     uint32_t delegatePerms;           /* WOLFFDO_DLG_* the chain grants */
     uint8_t  ownerKeyHash[32];        /* SHA-256 of the OwnerPubKey item */
+#ifdef WOLFFDO_HAVE_BMO
+    WOLFFDO_PUBKEY owner;             /* the Owner key TO2 proved, for
+                                       * fdo.bmo artifacts */
+    uint8_t  ownerSpki[WOLFFDO_MAX_PUBKEY_SZ];
+#endif
     uint8_t  mfgKeyHash[32];
     uint8_t  numEntries;
     int32_t  hmacType;
@@ -1034,7 +1039,7 @@ typedef struct WOLFFDO_DL_SINK {
                  uint32_t length);
     /*! Called with each run of data, in order. */
     int (*write)(void* ctx, const uint8_t* data, size_t len);
-    /*! Called with ok set when the length and SHA-384 checked, or with ok 0
+    /*! Called with ok set when the length and hash checked, or with ok 0
      *  for a transfer abandoned. A non-zero return turns a good file into
      *  a failed one for the Owner. */
     int (*end)(void* ctx, int ok);
@@ -1289,6 +1294,123 @@ WOLFFDO_API int wolfFDO_WgetInit(WOLFFDO_WGET* w, const WOLFFDO_NET_CB* net,
 */
 WOLFFDO_API void wolfFDO_WgetSetAllow(WOLFFDO_WGET* w,
                                       WOLFFDO_WGET_ALLOW allow, void* ctx);
+
+/* ----- fdo.bmo module (fdo_sim_bmo.c) ----- */
+
+/*!
+    \ingroup wolfFDO_Modules
+    \brief An image offered through fdo.bmo, as image-begin described it.
+*/
+typedef struct WOLFFDO_BMO_IMAGE {
+    char     type[WOLFFDO_BMO_TYPE_SZ];  /*!< image_type, a MIME type */
+    char     bootArgs[WOLFFDO_BMO_ARGS_SZ]; /*!< boot_args, or empty */
+    char     name[WOLFFDO_MAX_DL_NAME_SZ]; /*!< name, informational, may be
+                                            *   cut short */
+    char     version[WOLFFDO_BMO_VER_SZ]; /*!< version, informational, may
+                                           *   be cut short */
+    int      haveSize;                   /*!< total_size was given */
+    uint32_t size;                       /*!< total_size */
+    int32_t  hashType;                   /*!< WOLFFDO_HASH_SHA256 or 384 */
+    int      artifact;                   /*!< authorized by a signed
+                                          *   artifact, not the channel */
+} WOLFFDO_BMO_IMAGE;
+
+/*!
+    \ingroup wolfFDO_Modules
+    \brief Application callbacks for fdo.bmo.
+*/
+typedef struct WOLFFDO_BMO_CB {
+    /*! Accept (return 0) or refuse an authorized image before any data, with
+     *  an fdo.bmo reason code: 1 unknown type, 2 invalid format, 3 too
+     *  large. Required. */
+    int (*accept)(void* ctx, const WOLFFDO_BMO_IMAGE* img);
+    /*! Apply an authorized set: params is the encoded array of [name, value]
+     *  pairs, all applied or none. Returns the response status: 0 applied,
+     *  1 applied with a caveat, 2 none applied; msg (msgSz bytes) may get a
+     *  NUL-terminated note. NULL answers every set with status 2. */
+    int (*set)(void* ctx, const uint8_t* params, size_t len, char* msg,
+               size_t msgSz);
+    /*! A trusted time in seconds since 1970 for not_before / not_after, or
+     *  non-zero when the device has no clock worth trusting. NULL rejects
+     *  every time-bounded artifact. */
+    int (*now)(void* ctx, uint64_t* sec);
+} WOLFFDO_BMO_CB;
+
+/*! \ingroup wolfFDO_Modules
+    \brief wolfFDO_BmoResult: an image arrived whole and checked */
+#define WOLFFDO_BMO_IMAGE_READY 0x01
+/*! \ingroup wolfFDO_Modules
+    \brief wolfFDO_BmoResult: a set was applied */
+#define WOLFFDO_BMO_SET_APPLIED 0x02
+
+/*!
+    \ingroup wolfFDO_Modules
+    \brief fdo.bmo module state; the fields are private.
+*/
+typedef struct WOLFFDO_BMO {
+    /*! \cond PRIVATE */
+    WOLFFDO_DL_STREAM stream;
+    const WOLFFDO_BMO_CB* cb;
+    void*     cbCtx;
+    WOLFFDO_BMO_IMAGE img;
+    int       receiving;
+    int       strict;
+    int       result;
+    uint32_t  nextChunk;
+    int       haveExpected;
+    uint8_t   expected[WOLFFDO_MAX_HASH_SZ];
+    /*! \endcond */
+} WOLFFDO_BMO;
+
+/*!
+    \ingroup wolfFDO_Modules
+    \brief Fill a module for fdo.bmo (bare metal onboarding), built with
+    WOLFFDO_HAVE_BMO.
+
+    The Owner offers boot images and BIOS settings. Each image-begin and set
+    is authorized by the TO2 channel (the Owner itself, or a delegate whose
+    chain grants the provision permission) or by a COSE_Sign1 artifact from
+    the Owner key or such a delegate; a signed message that fails a check
+    is refused, never taken as unsigned. Accepted images go to the sink and
+    are checked against their hash; only the inline delivery mode is
+    supported. Once wolfFDO_Onboard returns, wolfFDO_BmoResult says whether
+    there is an image to boot.
+
+    \param b the module state
+    \param cb the application callbacks, which must outlive the module
+    \param cbCtx passed to the callbacks
+    \param sink the image sink, which must outlive the module
+    \param sinkCtx its context
+    \param mod receives the module to register in WOLFFDO_CONFIG.modules
+    \return WOLFFDO_SUCCESS on success
+    \return WOLFFDO_E_INVALID_ARG for a NULL argument or no accept callback
+    \sa wolfFDO_BmoResult
+*/
+WOLFFDO_API int wolfFDO_BmoInit(WOLFFDO_BMO* b, const WOLFFDO_BMO_CB* cb,
+                                void* cbCtx, const WOLFFDO_DL_SINK* sink,
+                                void* sinkCtx, WOLFFDO_MODULE* mod);
+/*!
+    \ingroup wolfFDO_Modules
+    \brief Require a signed artifact for every image-begin and set, even
+    from a TO2 peer allowed to provision. Off by default.
+
+    \param b the module state
+    \param on non-zero to require artifacts
+*/
+WOLFFDO_API void wolfFDO_BmoSetStrict(WOLFFDO_BMO* b, int on);
+/*!
+    \ingroup wolfFDO_Modules
+    \brief What fdo.bmo delivered.
+
+    With neither flag set nothing was provisioned, and the device must not
+    treat onboarding as complete on the strength of fdo.bmo.
+
+    \param b the module state
+    \param img receives the image that is ready, when not NULL
+    \return WOLFFDO_BMO_IMAGE_READY and / or WOLFFDO_BMO_SET_APPLIED, or 0
+*/
+WOLFFDO_API int wolfFDO_BmoResult(const WOLFFDO_BMO* b,
+                                  const WOLFFDO_BMO_IMAGE** img);
 
 /* ----- Device agent (fdo.c) ----- */
 

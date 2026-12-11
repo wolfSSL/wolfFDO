@@ -177,6 +177,16 @@ WOLFFDO_API int wolfFDO_KexEcdhGetParam(WOLFFDO_KEX_ECDH* kex, uint8_t* out,
 /* The order of the two randoms in ShSe = Shx || random || random */
 #define WOLFFDO_KEX_PEER_RAND_FIRST  0
 #define WOLFFDO_KEX_OWN_RAND_FIRST   1
+/* FDO 2.0 order: WOLFFDO_KEX20_DEVICE_RAND_FIRST gives DeviceRandom ||
+ * OwnerRandom, the 2.0 draft's order by role, which the go-fdo fdo20-merge3
+ * branch and fdo-uefi-rs use; go-fdo up to PR 285 uses the Owner first. */
+#ifdef WOLFFDO_KEX20_DEVICE_RAND_FIRST
+    #define WOLFFDO_KEX20_ORDER        WOLFFDO_KEX_OWN_RAND_FIRST
+    #define WOLFFDO_KEX20_OWNER_ORDER  WOLFFDO_KEX_PEER_RAND_FIRST
+#else
+    #define WOLFFDO_KEX20_ORDER        WOLFFDO_KEX_PEER_RAND_FIRST
+    #define WOLFFDO_KEX20_OWNER_ORDER  WOLFFDO_KEX_OWN_RAND_FIRST
+#endif
 
 /* Combine the peer parameter into ShSe. The Device puts the Owner's random
  * first in FDO 2.0 (what go-fdo derives when the Device sends xA in
@@ -275,6 +285,7 @@ typedef struct WOLFFDO_KEY_CB {
 #define WOLFFDO_DLG_ONBOARD_REUSE    0x04u
 #define WOLFFDO_DLG_ONBOARD_DISABLE  0x08u
 #define WOLFFDO_DLG_ONBOARD_ANY      0x0Eu
+#define WOLFFDO_DLG_PROVISION        0x40u   /* fdo.bmo artifacts, PERM.7 */
 
 /* Check the chain: each certificate signed by the next, the top by owner,
  * issuers marked CA; perms receives the permissions the whole chain grants

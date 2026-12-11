@@ -58,5 +58,6 @@ int test_rsa(void);
 int test_flow(void);
 int test_net_tls(void);
 int test_port(void);
+int test_bmo(void);
 
 #endif /* WOLFFDO_TEST_SUITE_H */

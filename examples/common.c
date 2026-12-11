@@ -78,7 +78,7 @@ static int sink_end(void* ctx, int ok)
         fclose(s->fp);
         s->fp = NULL;
     }
-    printf("fdo.download: %s\n", ok ? "complete, SHA-384 verified"
+    printf("fdo.download: %s\n", ok ? "complete, hash verified"
                                      : "failed");
     return 0;
 }

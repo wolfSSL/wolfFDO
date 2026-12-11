@@ -46,18 +46,24 @@ static int exchange(int suite, size_t coord, size_t randLen)
     CHECK(xA[0] == 0u && xA[1] == coord);
     CHECK(xA[4u + 2u * coord] == 0u && xA[5u + 2u * coord] == randLen);
 
-    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX_PEER_RAND_FIRST, xB, xBLen, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_SUCCESS);
-    CHECK(wolfFDO_KexEcdhDerive(&own, WOLFFDO_KEX_OWN_RAND_FIRST, xA, xALen, shOwn, sizeof(shOwn), &shOwnLen) == WOLFFDO_SUCCESS);
+    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX20_ORDER, xB, xBLen, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_SUCCESS);
+    CHECK(wolfFDO_KexEcdhDerive(&own, WOLFFDO_KEX20_OWNER_ORDER, xA, xALen, shOwn, sizeof(shOwn), &shOwnLen) == WOLFFDO_SUCCESS);
     CHECK(shDevLen == coord + 2u * randLen && shOwnLen == shDevLen);
-    /* both sides agree on ShSe = Shx || OwnerRandom || DeviceRandom */
     CHECK(memcmp(shDev, shOwn, shDevLen) == 0);
+#ifdef WOLFFDO_KEX20_DEVICE_RAND_FIRST
+    /* both sides agree on ShSe = Shx || DeviceRandom || OwnerRandom */
+    CHECK(memcmp(shDev + coord, dev.rand, randLen) == 0);
+    CHECK(memcmp(shDev + coord + randLen, own.rand, randLen) == 0);
+#else
+    /* both sides agree on ShSe = Shx || OwnerRandom || DeviceRandom */
     CHECK(memcmp(shDev + coord, own.rand, randLen) == 0);
     CHECK(memcmp(shDev + coord + randLen, dev.rand, randLen) == 0);
+#endif
 
     /* truncated or wrong-size parameters are rejected */
-    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX_PEER_RAND_FIRST, xB, xBLen - 1u, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_E_PROTOCOL);
+    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX20_ORDER, xB, xBLen - 1u, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_E_PROTOCOL);
     xB[1] = (uint8_t)(coord - 1u);
-    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX_PEER_RAND_FIRST, xB, xBLen, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_E_PROTOCOL);
+    CHECK(wolfFDO_KexEcdhDerive(&dev, WOLFFDO_KEX20_ORDER, xB, xBLen, shDev, sizeof(shDev), &shDevLen) == WOLFFDO_E_PROTOCOL);
 
     wolfFDO_KexEcdhFree(&dev);
     wolfFDO_KexEcdhFree(&own);
@@ -170,7 +176,7 @@ static int mlkem_exchange(int suite)
     if (hybrid) {
         CHECK(wolfFDO_KexEcdhInit(&ownEcdh, WOLFFDO_KEX_ECDH256, &rng) == WOLFFDO_SUCCESS);
         CHECK(wolfFDO_KexEcdhGetParam(&ownEcdh, xB, sizeof(xB), &xBLen) == WOLFFDO_SUCCESS);
-        CHECK(wolfFDO_KexEcdhDerive(&ownEcdh, WOLFFDO_KEX_OWN_RAND_FIRST, xA, WOLFFDO_ECDH256_PARAM_SZ, shOwn, sizeof(shOwn), &shOwnLen) == WOLFFDO_SUCCESS);
+        CHECK(wolfFDO_KexEcdhDerive(&ownEcdh, WOLFFDO_KEX20_OWNER_ORDER, xA, WOLFFDO_ECDH256_PARAM_SZ, shOwn, sizeof(shOwn), &shOwnLen) == WOLFFDO_SUCCESS);
         off = WOLFFDO_ECDH256_PARAM_SZ;
         wolfFDO_KexEcdhFree(&ownEcdh);
     }

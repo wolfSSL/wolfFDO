@@ -10,6 +10,7 @@
 #   make -C tools/size report
 #   make -C tools/size report ES384=1
 #   make -C tools/size report DELEGATE=1
+#   make -C tools/size report BMO=1
 #   make -C tools/size report PROTO11=1
 #   make -C tools/size report CSR=1
 #   make -C tools/size report NOSHA384=1   (no fdo.download, SHA-256 only)
@@ -32,7 +33,7 @@ CPU        ?= cortex-m33
 TOP         = ../..
 WOLFSSL_SRC ?= $(TOP)/lib/wolfssl
 WOLFCOSE    = $(TOP)/lib/wolfCOSE
-PROFILE     = $(if $(ES384),es384,es256)$(if $(DELEGATE),-delegate)$(if $(PROTO11),-proto11)$(if $(CSR),-csr)$(if $(NOSHA384),-nosha384)
+PROFILE     = $(if $(ES384),es384,es256)$(if $(DELEGATE),-delegate)$(if $(PROTO11),-proto11)$(if $(CSR),-csr)$(if $(NOSHA384),-nosha384)$(if $(BMO),-bmo)
 OUT         = build-$(PROFILE)
 
 CFLAGS  = -mcpu=$(CPU) -mthumb -Os -std=c99 -Wall -Wextra
@@ -61,6 +62,9 @@ CFLAGS += -DWOLFFDO_SIZE_CSR
 endif
 ifdef NOSHA384
 CFLAGS += -DWOLFFDO_SIZE_NOSHA384
+endif
+ifdef BMO
+CFLAGS += -DWOLFFDO_HAVE_BMO
 endif
 CFLAGS += $(EXTRA_CFLAGS)
 

@@ -449,7 +449,7 @@ static int wg_header(WOLFFDO_WGET* w, int* done)
     }
     if (ret == WOLFFDO_SUCCESS) {
         ret = wolfFDO_DlStreamBegin(&w->stream, w->name, w->nameLen,
-                                    (uint32_t)w->length);
+                                    (uint32_t)w->length, WOLFFDO_HASH_SHA384);
     }
     if (ret == WOLFFDO_SUCCESS) {
         w->state = WG_BODY;

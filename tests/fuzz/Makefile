@@ -44,6 +44,7 @@ FUZZ_CFLAGS = -fsanitize=fuzzer-no-link,address,undefined \
 TP_FUZZ_CFLAGS = $(FUZZ_CFLAGS) -fno-sanitize=signed-integer-overflow,alignment
 CFLAGS  = $(FUZZ_CFLAGS) -std=c99 -Wall -Wextra
 CFLAGS += -DHAVE_ANONYMOUS_INLINE_AGGREGATES=1 -D_POSIX_C_SOURCE=200112L
+CFLAGS += -DWOLFFDO_HAVE_BMO
 CFLAGS += -I$(TOP)/include -I$(TOP)/tests -I$(WOLFCOSE)/include $(WOLFSSL_CFLAGS)
 CFLAGS += -DWOLFCOSE_ENABLE_DEPRECATED_ALGS -DWOLFCOSE_ENABLE_ES384 \
           -DWOLFCOSE_ENABLE_EXT_SIGN -DWOLFCOSE_ENABLE_HMAC384 \
@@ -55,7 +56,7 @@ FDO_SRC  = $(addprefix $(TOP)/src/,$(WOLFFDO_CORE_SRC))
 COSE_SRC = $(wildcard $(WOLFCOSE)/src/*.c)
 FDO_OBJ  = $(patsubst $(TOP)/src/%.c,$(OUT)/fdo/%.o,$(FDO_SRC))
 COSE_OBJ = $(patsubst $(WOLFCOSE)/src/%.c,$(OUT)/cose/%.o,$(COSE_SRC))
-HARNESSES = $(OUT)/fuzz_decode $(OUT)/fuzz_http $(OUT)/fuzz_svcinfo \
+HARNESSES = $(OUT)/fuzz_bmo $(OUT)/fuzz_decode $(OUT)/fuzz_http $(OUT)/fuzz_svcinfo \
             $(OUT)/fuzz_to2 $(OUT)/fuzz_wget
 
 all: $(HARNESSES)
@@ -95,7 +96,7 @@ corpus: gen_corpus.py
 
 # every harness runs for SECONDS; a finding ends the run with its status
 run: $(HARNESSES) corpus
-	@fail=0; for h in decode http svcinfo to2 wget; do \
+	@fail=0; for h in bmo decode http svcinfo to2 wget; do \
 	  echo "=== fuzz_$$h ($(SECONDS)s)"; \
 	  $(RUN_ENV) ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=print_stacktrace=1 \
 	    timeout $$(( $(SECONDS) + 60 )) $(OUT)/fuzz_$$h corpus/$$h -dict=fdo.dict \

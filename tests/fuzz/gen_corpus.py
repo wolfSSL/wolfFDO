@@ -47,8 +47,16 @@ vec.update(dict(arrays(os.path.join(tests, 'di_vectors.h'))))
 vec.update(dict(arrays(os.path.join(tests, 'delegate_vectors.h'))))
 
 
+def head(major, n):
+    if n < 24:
+        return bytes([major | n])
+    if n < 0x100:
+        return bytes([major | 24, n])
+    return bytes([major | 25]) + n.to_bytes(2, 'big')
+
+
 def bstr(b):
-    return bytes([0x59]) + len(b).to_bytes(2, 'big') + b
+    return head(0x40, len(b)) + b
 
 # decoders: selector byte then CBOR
 sel = {'ovheader': 0, 'rvinfo': 1, 'errmsg': 2, 'to1d': 3, 'sign1': 4,
@@ -107,6 +115,45 @@ cmd_kv = (bytes.fromhex('83') +
           bytes.fromhex('82') + b'\x73fdo.command:command' + bytes.fromhex('4564') + b'echo' +
           bytes.fromhex('82') + b'\x70fdo.command:args' + bytes.fromhex('4a4981') + b'\x65hello')
 put('svcinfo', 'command', b'\x01' + cmd_kv)
+
+
+# fdo.bmo (selector bit 2; 4: delegate peer, 8: with PERM.7, 16: strict)
+def tstr(t):
+    return head(0x60, len(t)) + t
+
+
+def kv(key, val):
+    return bytes([0x82]) + tstr(key) + bstr(val)
+
+
+efi = tstr(b'application/efi')
+begin = bytes.fromhex('a3' '0005' '03f5' '20') + efi
+bmo = (bytes([0x84]) + kv(b'fdo.bmo:active', b'\xf5') +
+       kv(b'fdo.bmo:image-begin', begin) +
+       kv(b'fdo.bmo:image-data-0', bytes([0x45]) + b'hello') +
+       kv(b'fdo.bmo:image-end', b'\xa0'))
+put('svcinfo', 'bmo_channel', b'\x02' + bmo)
+prot = (bytes.fromhex('a2' '0126' '03') +
+        tstr(b'application/cbor+fdo.bmo.image-begin'))
+signed = (bytes.fromhex('d284') + bstr(prot) + bytes.fromhex('a1182181') +
+          bstr(vec['dlgProvCert0']) + bstr(begin) + bstr(bytes(64)))
+put('svcinfo', 'bmo_signed', b'\x0e' + bytes([0x81]) +
+    kv(b'fdo.bmo:image-begin', signed))
+params = bytes.fromhex('8182') + tstr(b'secure-boot') + b'\xf5'
+put('svcinfo', 'bmo_set', b'\x02' + bytes([0x81]) + kv(b'fdo.bmo:set', params))
+
+# bmo: flags (1: set, 2: strict, 4: clock, 8: data and end), scope label
+# (1: fdo.scope, 2: fdo.bmo.scope), scope length, scope, payload; the
+# harness signs it with the session's Owner key
+guid = bytes.fromhex('a1') + tstr(b'guid') + bstr(bytes([0x11]) * 16)
+after = bytes.fromhex('a1') + tstr(b'not_after') + bytes.fromhex('1a7fffffff')
+gen = bytes.fromhex('a1') + tstr(b'generation') + b'\x01'
+put('bmo', 'begin', bytes([8, 0, 0]) + begin)
+put('bmo', 'begin_guid', bytes([10, 2, len(guid)]) + guid + begin)
+put('bmo', 'begin_after', bytes([12, 1, len(after)]) + after + begin)
+put('bmo', 'begin_generation', bytes([0, 2, len(gen)]) + gen + begin)
+put('bmo', 'begin_both', bytes([0, 3, len(guid)]) + guid + begin)
+put('bmo', 'set', bytes([1, 0, 0]) + params)
 
 # to2: reply index, flags (1: encrypt with the session key, 2: resale),
 # then the body that replaces that reply; the indexes follow the mock's

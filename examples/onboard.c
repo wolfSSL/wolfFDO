@@ -29,6 +29,10 @@
 
 #include <stdlib.h>
 #include <string.h>
+#ifdef WOLFFDO_HAVE_BMO
+    #include <errno.h>
+    #include <sys/stat.h>
+#endif
 
 #include <wolffdo/wolffdo.h>
 #include <wolffdo/port/cred_file.h>
@@ -42,6 +46,47 @@
 static const char* const cmdAllowed[] = { "date", "echo" };
 #endif
 
+#ifdef WOLFFDO_HAVE_BMO
+/* fdo.bmo, enabled with WOLFFDO_BMO=1: an image is taken when its type is in
+ * the comma-separated WOLFFDO_BMO_TYPES (any type when unset), BIOS
+ * parameters are printed and reported applied */
+static int bmo_accept(void* ctx, const WOLFFDO_BMO_IMAGE* img)
+{
+    const char* types = getenv("WOLFFDO_BMO_TYPES");
+    size_t n = strlen(img->type);
+    const char* p;
+
+    (void)ctx;
+    printf("fdo.bmo offer: %s %s\n", img->type,
+           img->artifact ? "(signed)" : "(channel)");
+    if (types == NULL) {
+        return 0;
+    }
+    for (p = types; *p != '\0'; p += (*p == ',') ? 1 : 0) {
+        const char* e = strchr(p, ',');
+        size_t len = (e != NULL) ? (size_t)(e - p) : strlen(p);
+        if ((len == n) && (memcmp(p, img->type, n) == 0)) {
+            return 0;
+        }
+        p += len;
+    }
+    return 1;
+}
+
+static int bmo_set(void* ctx, const uint8_t* params, size_t len, char* msg,
+                   size_t msgSz)
+{
+    (void)ctx;
+    (void)params;
+    (void)msg;
+    (void)msgSz;
+    printf("fdo.bmo set: %u bytes of parameters\n", (unsigned)len);
+    return 0;
+}
+
+static const WOLFFDO_BMO_CB bmoCb = { bmo_accept, bmo_set, NULL };
+#endif
+
 int main(int argc, char** argv)
 {
     static uint8_t buf[WOLFFDO_MAX_MSG_SZ];
@@ -53,10 +98,17 @@ int main(int argc, char** argv)
     WOLFFDO_KEY_SW keySw;
     WOLFFDO_CONFIG cfg;
     WOLFFDO_DEVMOD devmod;
-    WOLFFDO_MODULE modules[4];
+    WOLFFDO_MODULE modules[5];
     unsigned int moduleCount = 0u;
 #ifndef WOLFFDO_NO_DOWNLOAD
     WOLFFDO_DOWNLOAD dl;
+#endif
+#ifdef WOLFFDO_HAVE_BMO
+    static WOLFFDO_BMO bmo;
+    EX_FILE_SINK bmoSink;
+    char bmoDir[256];
+    const char* bmoEnv = getenv("WOLFFDO_BMO");
+    int useBmo = (bmoEnv != NULL) && (strcmp(bmoEnv, "1") == 0);
 #endif
 #ifndef WOLFFDO_NO_COMMAND
     WOLFFDO_COMMAND cmd;
@@ -121,6 +173,23 @@ int main(int argc, char** argv)
                                &wgSink, &modules[moduleCount++]);
     }
 #endif
+#ifdef WOLFFDO_HAVE_BMO
+    if ((ret == 0) && useBmo) {
+        /* apart from fdo.download and fdo.wget, which keep only the last
+         * path component, so neither can replace a delivered image */
+        memset(&bmoSink, 0, sizeof(bmoSink));
+        if ((snprintf(bmoDir, sizeof(bmoDir), "%s/bmo", sink.dir) >=
+             (int)sizeof(bmoDir)) ||
+            ((mkdir(bmoDir, 0700) != 0) && (errno != EEXIST))) {
+            ret = -1;
+        }
+        bmoSink.dir = bmoDir;
+        if (ret == 0) {
+            ret = wolfFDO_BmoInit(&bmo, &bmoCb, NULL, &exFileSink, &bmoSink,
+                                  &modules[moduleCount++]);
+        }
+    }
+#endif
 #ifndef WOLFFDO_NO_COMMAND
     if (ret == 0) {
         wolfFDO_CmdPosixInit(&cmdRunner);
@@ -176,6 +245,18 @@ int main(int argc, char** argv)
                    ? "new credential stored" : "credential reuse");
         ex_print_cred(wolfFDO_GetCredential(&ctx));
     }
+#ifdef WOLFFDO_HAVE_BMO
+    if ((ret == 0) && useBmo) {
+        const WOLFFDO_BMO_IMAGE* img = NULL;
+        int res = wolfFDO_BmoResult(&bmo, &img);
+        if ((res & WOLFFDO_BMO_IMAGE_READY) != 0) {
+            printf("fdo.bmo image ready: %s (%s)\n", img->name, img->type);
+        }
+        if ((res & WOLFFDO_BMO_SET_APPLIED) != 0) {
+            printf("fdo.bmo parameters applied\n");
+        }
+    }
+#endif
     wolfFDO_Free(&ctx);
     ex_net_free(&net);
     wc_ecc_free(&devKey);

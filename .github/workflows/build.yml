@@ -228,6 +228,15 @@ jobs:
           arm-none-eabi-size examples/stm32h563/build_tls/wolffdo_h563.elf >> "$GITHUB_STEP_SUMMARY"
           python3 -I tools/size/mapsum.py examples/stm32h563/build_tls/wolffdo_h563.map >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: agent image with fdo.bmo, FDO 2.0 Device random first
+        run: |
+          make -C examples/stm32h563 -j"$(nproc)" BMO=1 WOLFIP="$HOME/wolfip" WOLFBOOT="$HOME/wolfboot" \
+            EXTRA_CFLAGS=-DWOLFFDO_KEX20_DEVICE_RAND_FIRST
+          echo '## NUCLEO-H563ZI image, BMO=1' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          arm-none-eabi-size examples/stm32h563/build_bmo/wolffdo_h563.elf >> "$GITHUB_STEP_SUMMARY"
+          python3 -I tools/size/mapsum.py examples/stm32h563/build_bmo/wolffdo_h563.map >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: stm32h563

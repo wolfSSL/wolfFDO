@@ -1,6 +1,6 @@
 # wolfFDO on the NUCLEO-H563ZI
 
-The FDO device agent as the non-secure application of a TrustZone wolfBoot on the NUCLEO-H563ZI (STM32H563ZI, Cortex-M33). It brings the on-board Ethernet up with wolfIP (DHCP, with a static fallback), runs DI on the first boot and an onboarding on every later one, keeps the device key and the credential in flash, and stages a firmware image delivered through fdo.download in wolfBoot's update partition through the secure gateway. An image confirms itself once it has completed TO1, before TO2 can stage the next one.
+The FDO device agent as the non-secure application of a TrustZone wolfBoot on the NUCLEO-H563ZI (STM32H563ZI, Cortex-M33). It brings the on-board Ethernet up with wolfIP (DHCP, with a static fallback), runs DI on the first boot and an onboarding on every later one, keeps the device key and the credential in flash, and stages a firmware image delivered through fdo.download, or through fdo.bmo with `BMO=1`, in wolfBoot's update partition through the secure gateway. An image confirms itself once it has completed TO1, before TO2 can stage the next one.
 
 ## What it needs
 
@@ -51,6 +51,7 @@ make -C examples/stm32h563 WOLFIP=<wolfIP tree> WOLFBOOT=<wolfBoot tree> \
 | `WOLFFDO_DEVICE_INFO` | `wolffdo-h563` | DeviceInfo sent at DI |
 | `WOLFIP_IP`, `WOLFIP_NETMASK`, `WOLFIP_GW`, `WOLFIP_STATIC_DNS_IP` | 192.168.1.230/24, gateway .1 | the address used when no DHCP lease arrives |
 | `WOLFFDO_ETH_MAC` | hashed from the chip's unique ID | a fixed MAC, as `0x02,...` |
+| `BMO=1` | off | also take a firmware image through fdo.bmo, built in `build_bmo/` |
 | `TLS=1` with `WOLFFDO_TLS_PIN` | off | TLS 1.3 to the servers, pinned to the SHA-256 of the server certificate when RendezvousInfo carries no hash; `-DWOLFFDO_SERVER_TLS` runs DI over TLS too |
 
 ## Running
@@ -63,3 +64,14 @@ fdo server -http 0.0.0.0:9995 -ext-http <server ip>:9995 -reuse-cred \
 ```
 
 The console is the ST-LINK virtual COM port at 115200 baud. The first boot prints the DI result and the credential; a reset then onboards, stages the downloaded image and reboots into wolfBoot, which installs it; the new image confirms itself at its own onboarding, which the server accepts with credential reuse.
+
+## Firmware over fdo.bmo
+
+With `BMO=1` the agent also registers fdo.bmo next to fdo.download. It accepts only an image of type `application/vnd.fdo.firmware-image`, offered on the TO2 channel or as an Owner-signed artifact, and stages it through the same wolfBoot sink, which refuses data without a wolfBoot header and requests the update only for a newer version; wolfBoot checks the signature before installing it. The board reboots into wolfBoot once TO2 has completed, so the credential is settled before the new image runs. The agent runs DI at FDO 2.0, and the go-fdo branch that implements fdo.bmo (pinned in the `interop-bmo` CI job) puts the Device random first in the FDO 2.0 shared secret, so build the agent with `-DWOLFFDO_KEX20_DEVICE_RAND_FIRST` for it (`make ... BMO=1 clean` first when `build_bmo/` already holds a build without it):
+
+```
+fdo server -http 0.0.0.0:9995 -ext-http <server ip>:9995 -reuse-cred -db h563.db \
+    -bmo application/vnd.fdo.firmware-image:<signed image, e.g. VERSION=2>
+```
+
+Add `-bmo-sign` to send the offer as an Owner-signed artifact.

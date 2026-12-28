@@ -27,7 +27,9 @@
  * image delivered through fdo.download goes into the update partition
  * through wolfBoot's secure gateway and the board reboots into it; the new
  * image confirms itself once it has onboarded. WOLFFDO_NO_CONFIRM builds an
- * image that never confirms, for the rollback test. The TLS=1 build
+ * image that never confirms, for the rollback test. BMO=1 also takes a
+ * firmware image (application/vnd.fdo.firmware-image) through fdo.bmo into
+ * the same partition; the board reboots once TO2 has finished. The TLS=1 build
  * reaches the servers over TLS (net_tls.c over the wolfIP transport), the
  * server certificate pinned by the RendezvousInfo hash or WOLFFDO_TLS_PIN;
  * WOLFFDO_SERVER_TLS runs DI over TLS too. */
@@ -137,6 +139,24 @@ static int confirm_after_to1(void* ctx, struct WOLFFDO_CTX* fdo)
     }
     return 0;
 }
+
+#ifdef WOLFFDO_HAVE_BMO
+#define BMO_FIRMWARE_TYPE "application/vnd.fdo.firmware-image"
+
+/* only a firmware image; the wolfBoot sink refuses data that does not start
+ * with a wolfBoot header and triggers only a newer version, whose signature
+ * wolfBoot checks before installing it */
+static int bmo_accept(void* ctx, const WOLFFDO_BMO_IMAGE* img)
+{
+    (void)ctx;
+    board_puts("fdo.bmo offer: ");
+    board_puts(img->type);
+    board_puts(img->artifact ? " (signed)\n" : " (channel)\n");
+    return (strcmp(img->type, BMO_FIRMWARE_TYPE) == 0) ? 0 : 1;
+}
+
+static const WOLFFDO_BMO_CB bmoCb = { bmo_accept, NULL, NULL };
+#endif
 
 static void reboot(void)
 {
@@ -264,7 +284,12 @@ static uint8_t csr[512];
 static uint8_t mfg[640];
 static WOLFFDO_CTX ctx;
 static WOLFFDO_DOWNLOAD dl;
+#ifdef WOLFFDO_HAVE_BMO
+static WOLFFDO_BMO bmo;
+static WOLFFDO_MODULE modules[2];
+#else
 static WOLFFDO_MODULE modules[1];
+#endif
 static WOLFFDO_DEVMOD devmod;
 static WOLFFDO_CONFIG cfg;
 static WOLFFDO_NET_WOLFIP net;
@@ -496,6 +521,12 @@ int main(void)
         ret = wolfFDO_DownloadInit(&dl, &wolfFDO_SinkWolfBoot, &sink,
                                    &modules[0]);
     }
+#ifdef WOLFFDO_HAVE_BMO
+    if (ret == 0) {
+        ret = wolfFDO_BmoInit(&bmo, &bmoCb, NULL, &wolfFDO_SinkWolfBoot, &sink,
+                              &modules[1]);
+    }
+#endif
     if (ret == 0) {
         memset(&devmod, 0, sizeof(devmod));
         devmod.os = "bare";
@@ -528,7 +559,7 @@ int main(void)
         cfg.allowCredReuse = 1;
         cfg.devmod = &devmod;
         cfg.modules = modules;
-        cfg.moduleCount = 1u;
+        cfg.moduleCount = sizeof(modules) / sizeof(modules[0]);
         cfg.delayMs = delay_ms;
         cfg.afterTo1 = confirm_after_to1;
         cfg.afterTo1Ctx = &state;
@@ -556,6 +587,12 @@ int main(void)
         report("onboarding", ret, &ctx);
 #ifdef WOLFFDO_CORTEXM_TLS
         memory_report();
+#endif
+#ifdef WOLFFDO_HAVE_BMO
+        if ((ret == 0) &&
+            (wolfFDO_BmoResult(&bmo, NULL) & WOLFFDO_BMO_IMAGE_READY)) {
+            board_puts("fdo.bmo: firmware image received and checked\n");
+        }
 #endif
         if (sink.unconfirmed) {
             board_puts("update refused: running image not confirmed\n");

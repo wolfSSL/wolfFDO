@@ -15,6 +15,8 @@
 #   make ... TLS=1 EXTRA_CFLAGS='-DWOLFFDO_TLS_PIN=\"<sha256 of the DER cert>\"'
 #                       (TLS to the servers, built in build_tls/; add
 #                       -DWOLFFDO_SERVER_TLS for DI over TLS)
+#   make ... BMO=1      (also take a firmware image through fdo.bmo, built
+#                       in build_bmo/)
 
 include $(dir $(lastword $(MAKEFILE_LIST)))../../sources.mk
 
@@ -29,7 +31,8 @@ WOLFIP    ?=
 WOLFBOOT  ?=
 WOLFIP_PORT = $(WOLFIP)/src/port/stm32h563
 TLS       ?= 0
-OUT        = $(if $(filter 1,$(TLS)),build_tls,build)
+BMO       ?= 0
+OUT        = build$(if $(filter 1,$(TLS)),_tls,)$(if $(filter 1,$(BMO)),_bmo,)
 IMAGE_HEADER_SIZE ?= 1024
 BOOT_ADDR  ?= 0x08060000
 STLINK_SN  ?=
@@ -67,6 +70,9 @@ CFLAGS    += -DWOLFFDO_CORTEXM_TLS
 FDO_SRC   += $(TOP)/src/port/net_tls.c
 WC_NAMES  += kdf
 SSL_NAMES  = ssl internal keys tls tls13 wolfio
+endif
+ifeq ($(BMO),1)
+CFLAGS    += -DWOLFFDO_HAVE_BMO
 endif
 WC_SRC    = $(addprefix $(WOLFSSL)/wolfcrypt/src/,$(addsuffix .c,$(WC_NAMES)))
 IP_SRC    = $(WOLFIP)/src/wolfip.c $(WOLFIP)/src/port/stm32/stm32_eth.c

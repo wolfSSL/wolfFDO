@@ -45,3 +45,11 @@ tools/interop/run_bmo.sh ../fdo-bmo 9996 /tmp/interop-bmo
 make BMO=1 EXTRA_CFLAGS=-DWOLFFDO_KEX20_DEVICE_RAND_FIRST examples
 FDO_PROTVER=200 tools/interop/run_bmo.sh ../fdo-bmo 9996 /tmp/interop-bmo20
 ```
+
+## UEFI
+
+`run_uefi.sh` builds `examples/uefi` and boots it in QEMU with OVMF against the same fdo.bmo server, with the server on the host loopback and the agent reaching it as 10.0.2.2 through QEMU user networking. It covers DI and onboarding with `hello.efi` delivered through fdo.bmo and started after onboarding, a second boot that loads the key and credential from the UEFI variable store and reuses the credential, an ISO offer refused before an image accepted, an Owner-signed image, an image above a 4 KiB size cap refused with code 3, and a server that accepts the connection and never answers. Needs gnu-efi, OVMF and QEMU (`examples/uefi/README.md`).
+
+```
+tools/interop/run_uefi.sh ../fdo-bmo 9997 /tmp/interop-uefi
+```
